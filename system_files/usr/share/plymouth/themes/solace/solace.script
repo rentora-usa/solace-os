@@ -1,0 +1,57 @@
+# Solace boot splash: the mark rising slowly, and a thin amber line that fills with progress.
+
+Window.SetBackgroundTopColor(0.078, 0.106, 0.129);     # #141b21
+Window.SetBackgroundBottomColor(0.063, 0.082, 0.102);  # #10151a
+
+W = Window.GetWidth();
+H = Window.GetHeight();
+
+logo.image = Image("logo.png").Scale(96, 96);
+logo.sprite = Sprite(logo.image);
+logo.x = W / 2 - 48;
+logo.base_y = H / 2 - 72;
+logo.sprite.SetPosition(logo.x, logo.base_y, 10);
+
+bar_w = 160;
+
+t = 0;
+fun refresh_callback() {
+    global.t++;
+    # gentle breathing rise: 6px over ~2s
+    offset = Math.Sin(global.t / 40) * 3;
+    logo.sprite.SetY(logo.base_y + offset);
+    logo.sprite.SetOpacity(0.85 + Math.Sin(global.t / 40) * 0.15);
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+progress_sprite = Sprite();
+fun progress_callback(duration, progress) {
+    w = Math.Int(bar_w * progress);
+    if (w < 2) w = 2;
+    img = Image("progress.png").Scale(w, 3);
+    progress_sprite.SetImage(img);
+    progress_sprite.SetPosition(W / 2 - bar_w / 2, H / 2 + 56, 10);
+}
+Plymouth.SetBootProgressFunction(progress_callback);
+
+# ---- password prompt (encrypted disks)
+prompt_sprite = Sprite();
+bullets_sprite = Sprite();
+fun display_password_callback(prompt, bullets) {
+    prompt_sprite.SetImage(Image.Text(prompt, 0.576, 0.627, 0.671, 1, "Inter 12"));
+    prompt_sprite.SetPosition(W / 2 - prompt_sprite.GetImage().GetWidth() / 2, H / 2 + 90, 10);
+    s = "";
+    for (i = 0; i < bullets && i < 32; i++) s += "● ";
+    bullets_sprite.SetImage(Image.Text(s, 0.929, 0.941, 0.949, 1, "Inter 14"));
+    bullets_sprite.SetPosition(W / 2 - bullets_sprite.GetImage().GetWidth() / 2, H / 2 + 118, 10);
+}
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+
+fun display_normal_callback() {
+    prompt_sprite.SetOpacity(0);
+    bullets_sprite.SetOpacity(0);
+}
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
+
+fun message_callback(text) { }
+Plymouth.SetMessageFunction(message_callback);

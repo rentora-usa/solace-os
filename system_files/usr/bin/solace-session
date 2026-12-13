@@ -1,0 +1,21 @@
+#!/usr/bin/bash
+# Starts a Solace desktop session (niri compositor + Solace shell).
+CONF_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+mkdir -p "$CONF_HOME/solace"
+
+# Users may take over the compositor config by creating their own; otherwise
+# they track the system default, which updates with each snapshot.
+if [ -f "$CONF_HOME/niri/config.kdl" ]; then
+  unset NIRI_CONFIG
+else
+  export NIRI_CONFIG=/usr/share/solace/niri/config.kdl
+fi
+
+export XDG_CURRENT_DESKTOP=niri
+export XDG_SESSION_DESKTOP=solace
+export QT_QPA_PLATFORM="wayland;xcb"
+export QT_QPA_PLATFORMTHEME=gtk3
+export MOZ_ENABLE_WAYLAND=1
+export ELECTRON_OZONE_PLATFORM_HINT=auto
+
+exec niri-session

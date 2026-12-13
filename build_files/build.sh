@@ -1,0 +1,97 @@
+#!/usr/bin/bash
+# Builds the Solace OS image layer. Runs once inside the Containerfile.
+set -euxo pipefail
+
+# ---------------------------------------------------------------- repos
+dnf -y install dnf5-plugins
+dnf -y copr enable yalter/niri
+dnf -y copr enable errornointernet/quickshell
+
+# ---------------------------------------------------------------- packages
+PACKAGES=(
+  # compositor + shell
+  niri xwayland-satellite quickshell
+  xdg-desktop-portal-gnome xdg-desktop-portal-gtk
+  gnome-keyring lxqt-policykit swayidle
+  # login + boot splash
+  sddm sddm-wayland-generic qt6-qtsvg qt6-qtdeclarative
+  plymouth plymouth-plugin-script plymouth-plugin-two-step
+  # graphics, audio, network, power
+  mesa-dri-drivers mesa-vulkan-drivers linux-firmware
+  pipewire pipewire-pulseaudio wireplumber
+  NetworkManager NetworkManager-wifi NetworkManager-bluetooth network-manager-applet
+  bluez upower power-profiles-daemon brightnessctl playerctl
+  # desktop surfaces: terminal, files, editor, browser
+  kitty nautilus gnome-text-editor loupe firefox
+  gvfs gvfs-mtp gvfs-smb file-roller
+  # theming
+  adw-gtk3-theme papirus-icon-theme
+  rsms-inter-fonts jetbrains-mono-fonts-all
+  google-noto-sans-fonts google-noto-emoji-fonts
+  # tooling used by the shell and the solace CLI
+  flatpak jq fd-find wl-clipboard curl unzip git
+  librsvg2-tools
+)
+dnf -y install --setopt=install_weak_deps=False "${PACKAGES[@]}"
+
+dnf -y copr disable yalter/niri
+dnf -y copr disable errornointernet/quickshell
+
+# ---------------------------------------------------------------- fonts not packaged in Fedora
+FONTDIR=/usr/share/fonts/solace
+mkdir -p "$FONTDIR"
+curl -fsSL -o "$FONTDIR/SpaceGrotesk.ttf" \
+  "https://github.com/google/fonts/raw/main/ofl/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf"
+curl -fsSL -o "$FONTDIR/MaterialSymbolsRounded.ttf" \
+  "https://github.com/google/material-design-icons/raw/master/variablefont/MaterialSymbolsRounded%5BFILL,GRAD,opsz,wght%5D.ttf"
+fc-cache -f
+
+# ---------------------------------------------------------------- branding assets
+rsvg-convert -w 256 -h 256 /usr/share/solace/branding/logo.svg -o /usr/share/plymouth/themes/solace/logo.png
+rsvg-convert -w 256 -h 256 /usr/share/solace/branding/logo.svg -o /usr/share/solace/branding/logo.png
+cp /usr/share/solace/branding/logo.png /usr/share/sddm/themes/solace/logo.png
+cat > /tmp/progress.svg <<'SVG'
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="3"><defs><linearGradient id="g"><stop offset="0" stop-color="#e7a94c"/><stop offset="1" stop-color="#4fb7b3"/></linearGradient></defs><rect width="160" height="3" rx="1.5" fill="url(#g)"/></svg>
+SVG
+rsvg-convert /tmp/progress.svg -o /usr/share/plymouth/themes/solace/progress.png
+mkdir -p /usr/share/pixmaps
+cp /usr/share/solace/branding/logo.png /usr/share/pixmaps/solace-logo.png
+
+# ---------------------------------------------------------------- identity
+sed -i \
+  -e "s|^NAME=.*|NAME=\"Solace OS\"|" \
+  -e "s|^PRETTY_NAME=.*|PRETTY_NAME=\"Solace OS ${SOLACE_VERSION} (${SOLACE_CODENAME})\"|" \
+  -e "s|^VERSION=.*|VERSION=\"${SOLACE_VERSION} (${SOLACE_CODENAME})\"|" \
+  -e "s|^LOGO=.*|LOGO=solace-logo|" \
+  -e "s|^HOME_URL=.*|HOME_URL=\"https://rentora-usa.github.io/solace-linux.github.io/\"|" \
+  /usr/lib/os-release
+grep -q '^VARIANT_ID=' /usr/lib/os-release \
+  && sed -i 's|^VARIANT_ID=.*|VARIANT_ID=solace|' /usr/lib/os-release \
+  || echo 'VARIANT_ID=solace' >> /usr/lib/os-release
+echo "SOLACE_BUILD=${SOLACE_BUILD}" >> /usr/lib/os-release
+echo "SOLACE_CODENAME=${SOLACE_CODENAME}" >> /usr/lib/os-release
+
+# ---------------------------------------------------------------- session
+# Solace ships its own session entry; hide the bare niri one to avoid confusion.
+rm -f /usr/share/wayland-sessions/niri.desktop
+chmod 0755 /usr/bin/solace /usr/bin/solace-session /usr/libexec/solace-autostage
+
+# Flathub for sandboxed apps (the default install target of `solace install`)
+mkdir -p /etc/flatpak/remotes.d
+curl -fsSL -o /etc/flatpak/remotes.d/flathub.flatpakrepo https://dl.flathub.org/repo/flathub.flatpakrepo
+
+# Default GNOME/GTK settings (fonts, icons, dark scheme until the shell takes over)
+glib-compile-schemas /usr/share/glib-2.0/schemas
+
+# ---------------------------------------------------------------- boot splash
+plymouth-set-default-theme solace
+KVER=$(ls /usr/lib/modules | head -n1)
+dracut --no-hostonly --add ostree --kver "$KVER" --reproducible --zstd -f "/usr/lib/modules/$KVER/initramfs.img"
+
+# ---------------------------------------------------------------- services
+systemctl set-default graphical.target
+systemctl enable sddm.service NetworkManager.service bluetooth.service \
+                 power-profiles-daemon.service solace-stage.timer
+# Fedora's stock auto-updater applies AND reboots. Solace only stages; the user reboots.
+systemctl disable bootc-fetch-apply-updates.timer || true
+systemctl mask bootc-fetch-apply-updates.timer || true

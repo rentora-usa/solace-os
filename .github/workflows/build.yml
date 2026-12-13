@@ -1,0 +1,68 @@
+name: Build Solace image
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * 2"   # weekly rebuild picks up Fedora security fixes
+  workflow_dispatch:
+
+env:
+  IMAGE_NAME: solace-os
+  SOLACE_VERSION: "14.2"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force || true
+          df -h /
+
+      - name: Compute names
+        run: |
+          echo "REGISTRY=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+          echo "SOLACE_BUILD=${{ github.run_number }}" >> "$GITHUB_ENV"
+
+      - name: Build image
+        run: |
+          sudo podman build \
+            --build-arg SOLACE_VERSION="$SOLACE_VERSION" \
+            --build-arg SOLACE_BUILD="$SOLACE_BUILD" \
+            --tag "$REGISTRY/$IMAGE_NAME:latest" \
+            --tag "$REGISTRY/$IMAGE_NAME:$SOLACE_VERSION.$SOLACE_BUILD" \
+            --file Containerfile .
+
+      - name: Smoke test
+        run: |
+          IMG="$REGISTRY/$IMAGE_NAME:latest"
+          sudo podman run --rm "$IMG" bash -c '
+            set -e
+            grep -q "Solace OS" /usr/lib/os-release
+            command -v niri qs kitty sddm solace
+            test -f /usr/share/solace/shell/shell.qml
+            fc-list | grep -qi "Space Grotesk"
+            fc-list | grep -qi "Material Symbols"
+            niri validate -c /usr/share/solace/niri/config.kdl
+            echo "smoke test ok"'
+
+      - name: Push to GHCR
+        if: github.event_name != 'pull_request'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+          sudo podman push "$REGISTRY/$IMAGE_NAME:latest"
+          sudo podman push "$REGISTRY/$IMAGE_NAME:$SOLACE_VERSION.$SOLACE_BUILD"

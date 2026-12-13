@@ -1,0 +1,8 @@
+#!/usr/bin/bash
+# Privileged helper (via polkit) behind the "Auto-stage updates overnight" toggle.
+set -euo pipefail
+case "${1:-}" in
+  on)  systemctl enable --now solace-stage.timer ;;
+  off) systemctl disable --now solace-stage.timer ;;
+  *)   echo "usage: solace-autostage on|off" >&2; exit 2 ;;
+esac

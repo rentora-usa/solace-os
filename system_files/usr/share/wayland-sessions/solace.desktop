@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Solace
+Comment=The Solace desktop
+Exec=/usr/bin/solace-session
+Type=Application
+DesktopNames=niri

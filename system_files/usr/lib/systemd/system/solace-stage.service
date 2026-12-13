@@ -1,0 +1,10 @@
+[Unit]
+Description=Stage the next Solace snapshot (never reboots)
+Documentation=man:bootc-upgrade(8)
+ConditionPathExists=/run/ostree-booted
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bootc upgrade --quiet

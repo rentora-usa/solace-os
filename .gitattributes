@@ -1,0 +1,4 @@
+# Everything here ends up on Linux. Force LF so scripts don't break when edited on Windows.
+* text=auto eol=lf
+*.png binary
+*.ttf binary

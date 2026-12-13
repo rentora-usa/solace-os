@@ -1,0 +1,186 @@
+#!/usr/bin/bash
+# solace: install, sandbox, update and roll back on Solace OS.
+set -euo pipefail
+
+SHELL_PATH=/usr/share/solace/shell
+SETTINGS="${XDG_CONFIG_HOME:-$HOME/.config}/solace/settings.json"
+APPS_MANIFEST="${XDG_CONFIG_HOME:-$HOME/.config}/solace/apps.list"
+
+if [ -t 1 ]; then
+  A=$'\e[38;2;231;169;76m'; T=$'\e[38;2;79;183;179m'; D=$'\e[2m'; B=$'\e[1m'; R=$'\e[0m'; E=$'\e[38;2;236;106;94m'
+else
+  A=; T=; D=; B=; R=; E=
+fi
+
+say()  { printf '%s\n' "$*"; }
+ok()   { printf '%s✓%s %s\n' "$T" "$R" "$*"; }
+step() { printf '%s◆%s %s\n' "$A" "$R" "$*"; }
+die()  { printf '%s✗%s %s\n' "$E" "$R" "$*" >&2; exit 1; }
+need_root() { if [ "$(id -u)" -ne 0 ]; then exec sudo "$0" "$@"; fi; }
+
+# rpm-ostree status works unprivileged and describes every deployment (snapshot).
+deployments() { rpm-ostree status --json; }
+# Snapshot number = the build number in the image version, e.g. 14.2.215 -> 215.
+snap_of() { local v="${1:-}"; [ -n "$v" ] && [ "$v" != "null" ] && echo "${v##*.}" || echo "?"; }
+
+setting() {
+  local key="$1" default="$2"
+  if [ -f "$SETTINGS" ]; then jq -r --arg k "$key" --arg d "$default" '.[$k] // $d' "$SETTINGS" 2>/dev/null || echo "$default"
+  else echo "$default"; fi
+}
+
+cmd_status() {
+  local json booted staged rollback
+  json=$(deployments)
+  if [ "${1:-}" = "--json" ]; then echo "$json"; return; fi
+  booted=$(jq -r '.deployments[] | select(.booted) | .version // empty' <<<"$json")
+  staged=$(jq -r '.deployments[] | select(.staged) | .version // empty' <<<"$json")
+  rollback=$(jq -r '[.deployments[] | select((.booted|not) and (.staged|not))][0].version // empty' <<<"$json")
+  local up mem_used mem_total
+  up=$(uptime -p | sed 's/^up //')
+  read -r mem_total mem_used < <(free -m | awk '/^Mem:/ {print $2, $3}')
+
+  printf '%ssnapshot %s%s %s·%s up %s %s·%s %sMB / %sGB\n' "$B" "$(snap_of "$booted")" "$R" "$D" "$R" "$up" "$D" "$R" "$mem_used" "$((mem_total / 1024))"
+  printf '%s  image    %s%s\n' "$D" "$(jq -r '.deployments[] | select(.booted) | ."container-image-reference" // .origin // "local"' <<<"$json")" "$R"
+  [ -n "$staged" ]   && printf '  %sstaged%s   snapshot %s %s(reboot to apply)%s\n' "$A" "$R" "$(snap_of "$staged")" "$D" "$R"
+  [ -n "$rollback" ] && printf '  %sfallback%s snapshot %s %s(solace rollback)%s\n' "$T" "$R" "$(snap_of "$rollback")" "$D" "$R"
+  return 0
+}
+
+cmd_update() {
+  need_root update "$@"
+  step "checking for a new snapshot…"
+  if bootc upgrade --check | grep -qi 'No changes'; then
+    ok "already on the latest snapshot"
+  else
+    bootc upgrade
+    local staged
+    staged=$(rpm-ostree status --json | jq -r '.deployments[] | select(.staged) | .version // empty')
+    ok "staged as snapshot $(snap_of "$staged")"
+    say "${D}reboot to apply, or keep working on the current snapshot${R}"
+  fi
+  if command -v flatpak >/dev/null; then
+    step "updating sandboxed apps…"
+    flatpak update -y --noninteractive --system >/dev/null && ok "apps up to date"
+  fi
+}
+
+cmd_rollback() {
+  need_root rollback "$@"
+  step "switching boot order to the previous snapshot…"
+  bootc rollback
+  ok "rollback staged. Reboot to land on it (it stays bootable from the boot menu too)."
+}
+
+cmd_install() {
+  [ $# -ge 1 ] || die "usage: solace install <app> [--layer]"
+  local layer=0 args=()
+  for a in "$@"; do [ "$a" = "--layer" ] && layer=1 || args+=("$a"); done
+  if [ "$(setting sandboxApps true)" = "false" ]; then layer=1; fi
+
+  if [ $layer -eq 1 ]; then
+    step "layering ${args[*]} onto the base snapshot (unsandboxed)…"
+    sudo rpm-ostree install --idempotent "${args[@]}"
+    ok "staged. Reboot to apply."
+  else
+    for app in "${args[@]}"; do
+      local id="$app"
+      if [[ "$app" != *.*.* ]]; then
+        id=$(flatpak search --columns=application "$app" 2>/dev/null | head -n1)
+        [ -n "$id" ] || die "no sandboxed app matches '$app'. Try: solace search $app  ·  or  solace install $app --layer"
+      fi
+      step "installing $id in its own sandbox…"
+      flatpak install -y --noninteractive --system flathub "$id"
+      mkdir -p "$(dirname "$APPS_MANIFEST")"; grep -qxF "$id" "$APPS_MANIFEST" 2>/dev/null || echo "$id" >> "$APPS_MANIFEST"
+      ok "$id installed, sandboxed"
+    done
+  fi
+}
+
+cmd_remove() {
+  [ $# -ge 1 ] || die "usage: solace remove <app>"
+  for app in "$@"; do
+    if flatpak info --system "$app" >/dev/null 2>&1; then
+      flatpak uninstall -y --noninteractive --system "$app"
+      [ -f "$APPS_MANIFEST" ] && sed -i "\|^$app\$|d" "$APPS_MANIFEST"
+      ok "$app removed"
+    else
+      sudo rpm-ostree uninstall "$app" && ok "$app unlayered. Reboot to apply."
+    fi
+  done
+}
+
+cmd_search() { [ $# -ge 1 ] || die "usage: solace search <term>"; flatpak search "$@"; }
+
+cmd_sync() {
+  # Declarative apps: install everything listed in ~/.config/solace/apps.list
+  [ -f "$APPS_MANIFEST" ] || die "no manifest at $APPS_MANIFEST"
+  while read -r id; do
+    [ -z "$id" ] || [[ "$id" == \#* ]] && continue
+    flatpak info --system "$id" >/dev/null 2>&1 && continue
+    step "installing $id…"; flatpak install -y --noninteractive --system flathub "$id"
+  done < "$APPS_MANIFEST"
+  ok "apps match the manifest"
+}
+
+cmd_verify() {
+  [ $# -eq 1 ] || die "usage: solace verify <image.iso>"
+  local iso="$1" sumfile=""
+  [ -f "$iso" ] || die "no such file: $iso"
+  for c in "$iso.sha256" "${iso%.*}.sha256" "$(dirname "$iso")/SHA256SUMS"; do [ -f "$c" ] && sumfile="$c" && break; done
+  [ -n "$sumfile" ] || die "no checksum file next to the image (expected $iso.sha256)"
+  local want got
+  want=$(grep -F "$(basename "$iso")" "$sumfile" | awk '{print $1}' | head -n1); [ -n "$want" ] || want=$(awk '{print $1; exit}' "$sumfile")
+  step "hashing $(basename "$iso")…"
+  got=$(sha256sum "$iso" | awk '{print $1}')
+  [ "$want" = "$got" ] && ok "checksum matches" || die "checksum MISMATCH. Do not write this image."
+}
+
+cmd_phase() {
+  case "${1:-toggle}" in
+    day|night) qs -p "$SHELL_PATH" ipc call phase set "$1" ;;
+    auto)      qs -p "$SHELL_PATH" ipc call phase auto ;;
+    toggle)    qs -p "$SHELL_PATH" ipc call phase toggle ;;
+    *) die "usage: solace phase [day|night|auto|toggle]" ;;
+  esac
+}
+
+cmd_autostage() {
+  case "${1:-}" in
+    on|off) pkexec /usr/libexec/solace-autostage "$1" ;;
+    *) systemctl is-enabled solace-stage.timer >/dev/null 2>&1 && say on || say off ;;
+  esac
+}
+
+usage() {
+  cat <<EOF
+${B}solace${R}: one tool for the whole system
+
+  ${A}status${R}             current snapshot, staged update, fallback
+  ${A}update${R}             stage the next snapshot (applies on reboot)
+  ${A}rollback${R}           boot back into the previous snapshot
+  ${A}install${R} <app>      install an app in its own sandbox  ${D}(--layer for system packages)${R}
+  ${A}remove${R}  <app>      remove an app
+  ${A}search${R}  <term>     search sandboxed apps
+  ${A}sync${R}               install everything in ~/.config/solace/apps.list
+  ${A}verify${R}  <iso>      check an image against its checksum
+  ${A}phase${R}   [mode]     day | night | auto | toggle
+  ${A}autostage${R} [on|off] stage updates overnight
+EOF
+}
+
+sub="${1:-}"; shift || true
+case "$sub" in
+  status)    cmd_status "$@" ;;
+  update|upgrade) cmd_update "$@" ;;
+  rollback)  cmd_rollback "$@" ;;
+  install)   cmd_install "$@" ;;
+  remove|uninstall) cmd_remove "$@" ;;
+  search)    cmd_search "$@" ;;
+  sync)      cmd_sync "$@" ;;
+  verify)    cmd_verify "$@" ;;
+  phase)     cmd_phase "$@" ;;
+  autostage) cmd_autostage "$@" ;;
+  ""|-h|--help|help) usage ;;
+  *) die "unknown command '$sub'. Run: solace help" ;;
+esac

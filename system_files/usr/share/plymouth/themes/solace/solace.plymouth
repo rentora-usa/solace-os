@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Solace
+Description=Solace OS boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/solace
+ScriptFile=/usr/share/plymouth/themes/solace/solace.script

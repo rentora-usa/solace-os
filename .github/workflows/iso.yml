@@ -1,0 +1,76 @@
+name: Build Solace ISO
+
+# Builds an installer ISO (or a VM disk) from the latest published image.
+# Run it from the Actions tab once "Build Solace image" has pushed an image.
+on:
+  workflow_dispatch:
+    inputs:
+      type:
+        description: "Output type"
+        type: choice
+        default: anaconda-iso
+        options: [anaconda-iso, qcow2]
+  push:
+    tags: ["v*"]
+
+env:
+  IMAGE_NAME: solace-os
+  SOLACE_VERSION: "14.2"
+
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force || true
+          df -h /
+
+      - name: Pull image
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$IMAGE_NAME:latest" >> "$GITHUB_ENV"
+          echo "TYPE=${{ inputs.type || 'anaconda-iso' }}" >> "$GITHUB_ENV"
+          echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+          sudo podman pull "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$IMAGE_NAME:latest"
+
+      - name: Build with bootc-image-builder
+        run: |
+          mkdir -p output
+          sudo podman run --rm --privileged --pull=newer \
+            --security-opt label=type:unconfined_t \
+            -v ./iso/config.toml:/config.toml:ro \
+            -v ./output:/output \
+            -v /var/lib/containers/storage:/var/lib/containers/storage \
+            quay.io/centos-bootc/bootc-image-builder:latest \
+            --type "$TYPE" --rootfs btrfs --use-librepo=True \
+            "$IMAGE"
+          sudo chown -R "$(id -u):$(id -g)" output
+
+      - name: Name and checksum
+        run: |
+          cd output
+          if [ "$TYPE" = "anaconda-iso" ]; then
+            OUT="solace-$SOLACE_VERSION-desktop-x86_64.iso"
+            mv bootiso/install.iso "$OUT"
+          else
+            OUT="solace-$SOLACE_VERSION-desktop-x86_64.qcow2"
+            mv qcow2/disk.qcow2 "$OUT"
+          fi
+          sha256sum "$OUT" > "$OUT.sha256"
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+          ls -lh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.OUT }}
+          path: |
+            output/${{ env.OUT }}
+            output/${{ env.OUT }}.sha256
+          compression-level: 0
+          retention-days: 14

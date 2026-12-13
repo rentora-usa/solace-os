@@ -1,0 +1,13 @@
+[SddmGreeterTheme]
+Name=Solace
+Description=Solace OS login
+Author=Solace OS
+License=GPL-3.0
+Type=sddm-theme
+Version=1.0
+Website=https://rentora-usa.github.io/solace-linux.github.io/
+MainScript=Main.qml
+ConfigFile=theme.conf
+QtVersion=6
+Theme-Id=solace
+Theme-API=2.0

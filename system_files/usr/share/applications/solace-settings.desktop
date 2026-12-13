@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Settings
+GenericName=Solace Settings
+Comment=Phase, accent palette, motion, updates and snapshots
+Exec=qs -p /usr/share/solace/shell ipc call settings toggle
+Icon=preferences-system
+Type=Application
+Categories=Settings;
+Keywords=theme;accent;phase;dark;light;update;snapshot;rollback;
