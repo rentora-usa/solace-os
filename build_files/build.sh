@@ -14,7 +14,7 @@ PACKAGES=(
   xdg-desktop-portal-gnome xdg-desktop-portal-gtk
   gnome-keyring lxqt-policykit swayidle
   # login + boot splash
-  sddm sddm-wayland-generic qt6-qtsvg qt6-qtdeclarative
+  sddm sddm-x11 xorg-x11-server-Xorg xorg-x11-drv-libinput xorg-x11-xauth qt6-qtsvg qt6-qtdeclarative
   plymouth plymouth-plugin-script plymouth-plugin-two-step
   # graphics, audio, network, power
   mesa-dri-drivers mesa-vulkan-drivers linux-firmware
