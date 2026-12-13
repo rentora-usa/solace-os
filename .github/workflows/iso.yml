@@ -16,6 +16,10 @@ on:
 env:
   IMAGE_NAME: solace-os
   SOLACE_VERSION: "14.2"
+  # Pinned to the 2026-11-24 build: the 2026-12-07 image ships an rpm regression
+  # that can't install current Fedora packages (osbuild/image-builder#2879,
+  # rpm-software-management/rpm#4413). Go back to :latest once that is fixed.
+  BIB_IMAGE: quay.io/centos-bootc/bootc-image-builder@sha256:a829b782ecee4764edcac472d5672a76f20002143618fcfbd17dc1cc7319e642
 
 jobs:
   iso:
@@ -42,12 +46,12 @@ jobs:
       - name: Build with bootc-image-builder
         run: |
           mkdir -p output
-          sudo podman run --rm --privileged --pull=newer \
+          sudo podman run --rm --privileged --pull=missing \
             --security-opt label=type:unconfined_t \
             -v ./iso/config.toml:/config.toml:ro \
             -v ./output:/output \
             -v /var/lib/containers/storage:/var/lib/containers/storage \
-            quay.io/centos-bootc/bootc-image-builder:latest \
+            "$BIB_IMAGE" \
             --type "$TYPE" --rootfs btrfs --use-librepo=True \
             "$IMAGE"
           sudo chown -R "$(id -u):$(id -g)" output
