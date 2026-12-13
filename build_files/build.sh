@@ -21,6 +21,8 @@ PACKAGES=(
   pipewire pipewire-pulseaudio wireplumber
   NetworkManager NetworkManager-wifi NetworkManager-bluetooth network-manager-applet
   bluez upower power-profiles-daemon brightnessctl playerctl
+  # virtual machine integration (mouse, resize, clipboard); each only runs inside its own hypervisor
+  virtualbox-guest-additions spice-vdagent qemu-guest-agent open-vm-tools-desktop
   # desktop surfaces: terminal, files, editor, browser
   kitty nautilus gnome-text-editor loupe firefox
   gvfs gvfs-mtp gvfs-smb file-roller
