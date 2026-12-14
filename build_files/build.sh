@@ -60,15 +60,7 @@ curl -fsSL -o "$FONTDIR/MaterialSymbolsRounded.ttf" \
 fc-cache -f
 
 # ---------------------------------------------------------------- branding assets
-rsvg-convert -w 256 -h 256 /usr/share/solace/branding/logo.svg -o /usr/share/plymouth/themes/solace/logo.png
-rsvg-convert -w 256 -h 256 /usr/share/solace/branding/logo.svg -o /usr/share/solace/branding/logo.png
-cp /usr/share/solace/branding/logo.png /usr/share/sddm/themes/solace/logo.png
-cat > /tmp/progress.svg <<'SVG'
-<svg xmlns="http://www.w3.org/2000/svg" width="160" height="3"><defs><linearGradient id="g"><stop offset="0" stop-color="#e7a94c"/><stop offset="1" stop-color="#4fb7b3"/></linearGradient></defs><rect width="160" height="3" rx="1.5" fill="url(#g)"/></svg>
-SVG
-rsvg-convert /tmp/progress.svg -o /usr/share/plymouth/themes/solace/progress.png
-mkdir -p /usr/share/pixmaps
-cp /usr/share/solace/branding/logo.png /usr/share/pixmaps/solace-logo.png
+bash /tmp/build/branding.sh
 
 # ---------------------------------------------------------------- identity
 sed -i \

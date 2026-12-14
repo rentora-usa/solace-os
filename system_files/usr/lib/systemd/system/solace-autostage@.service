@@ -1,0 +1,7 @@
+[Unit]
+Description=Turn overnight update staging %i
+ConditionPathExists=/run/ostree-booted
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/solace-autostage %i

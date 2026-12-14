@@ -1,13 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#e7a94c"/>
-      <stop offset="1" stop-color="#4fb7b3"/>
-    </linearGradient>
-  </defs>
-  <!-- Solace mark: a sun meeting the horizon, the day/night seam -->
-  <path d="M48 150 A80 80 0 0 1 208 150" fill="none" stroke="url(#g)" stroke-width="22" stroke-linecap="round"/>
-  <circle cx="128" cy="150" r="34" fill="url(#g)"/>
-  <rect x="28" y="176" width="200" height="16" rx="8" fill="url(#g)" opacity="0.9"/>
-  <rect x="72" y="206" width="112" height="12" rx="6" fill="url(#g)" opacity="0.45"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="256" height="256">
+  <!-- The Solace mark, identical to the website's brand mark (index.html .brand-mark). -->
+  <path d="M12 2 L21 7 L21 17 L12 22 L3 17 L3 7 Z" fill="none" stroke="#e7a94c" stroke-width="1.6"/>
+  <path d="M12 2 L12 22 M3 7 L21 17 M21 7 L3 17" fill="none" stroke="#e7a94c" stroke-width="1" opacity="0.45"/>
 </svg>

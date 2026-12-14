@@ -13,6 +13,7 @@ Singleton {
     property var fallback: null
     property bool busy: false
     property string lastError: ""
+    property string lastAction: ""   // "update" | "rollback" | "autostage" once one has finished
 
     function snapNo(d) {
         if (!d || !d.version) return "–";
@@ -43,7 +44,9 @@ Singleton {
         }
     }
 
-    // Privileged actions go through polkit (pkexec), which shows its own prompt.
+    // Privileged actions run as system services (solace-stage, solace-rollback,
+    // solace-autostage@). A polkit rule lets administrators start exactly those
+    // units from the desktop, so there is no password dialog to go missing.
     signal finished(string what, bool ok)
 
     Process {
@@ -51,6 +54,8 @@ Singleton {
         property string what: ""
         onExited: (code, status) => {
             root.busy = false;
+            root.lastAction = what;
+            root.lastError = code === 0 ? "" : (what === "update" ? "Update failed. Details: journalctl -u solace-stage" : what === "rollback" ? "Rollback failed. Details: journalctl -u solace-rollback" : "Couldn't change auto-staging");
             root.refresh();
             root.finished(what, code === 0);
         }
@@ -62,9 +67,9 @@ Singleton {
         actionProc.command = cmd;
         actionProc.running = true;
     }
-    function rollback() { run("rollback", ["pkexec", "bootc", "rollback"]); }
-    function update() { run("update", ["pkexec", "bootc", "upgrade"]); }
-    function setAutoStage(on) { run("autostage", ["pkexec", "/usr/libexec/solace-autostage", on ? "on" : "off"]); }
+    function rollback() { run("rollback", ["systemctl", "start", "solace-rollback.service"]); }
+    function update() { run("update", ["systemctl", "start", "solace-stage.service"]); }
+    function setAutoStage(on) { run("autostage", ["systemctl", "start", on ? "solace-autostage@on.service" : "solace-autostage@off.service"]); }
     function reboot() { Quickshell.execDetached(["systemctl", "reboot"]); }
 
     Component.onCompleted: refresh()

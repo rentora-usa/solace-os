@@ -1,0 +1,35 @@
+name: Desktop preview
+
+# Boots the real Solace desktop headlessly and screenshots the wallpaper, bar,
+# dock, launcher, control center, settings, terminal and login screen.
+# Runs after every image build, and on demand (it overlays the current branch
+# on the latest image, so shell and branding changes preview in ~5 minutes).
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Build Solace image"]
+    types: [completed]
+
+jobs:
+  preview:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Boot the desktop and take screenshots
+        run: |
+          mkdir -p shots
+          IMG="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/solace-os:latest"
+          sudo podman pull -q "$IMG"
+          sudo podman run --rm -v "$PWD:/repo:ro,z" -v "$PWD/shots:/out:z" "$IMG" bash /repo/tests/visual/run.sh
+          ls -la shots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-preview
+          path: shots

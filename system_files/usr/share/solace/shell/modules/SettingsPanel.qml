@@ -114,7 +114,7 @@ LazyLoader {
                             Layout.margins: 6
                             Layout.bottomMargin: 16
                             spacing: 9
-                            SunMark { size: 22 }
+                            LogoMark { size: 22 }
                             Label { text: "Settings"; role: "display"; font.pixelSize: 17 }
                         }
 
@@ -406,6 +406,19 @@ LazyLoader {
                                 Button_ { text: "Reboot to apply"; visible: !!Snapshots.staged; onClicked: Snapshots.reboot() }
                             }
 
+                            Label {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                font.pixelSize: 12
+                                visible: text.length > 0
+                                color: Snapshots.lastError ? Theme.danger : Snapshots.staged ? Theme.accent : Theme.dim
+                                text: Snapshots.busy ? "Downloading the latest snapshot. This can take a few minutes; keep working."
+                                    : Snapshots.lastError ? Snapshots.lastError
+                                    : Snapshots.staged ? "Snapshot " + Snapshots.snapNo(Snapshots.staged) + " is ready. Reboot to switch to it."
+                                    : Snapshots.lastAction === "update" ? "You're on the latest snapshot."
+                                    : ""
+                            }
+
                             Row_ {
                                 title: "Auto-stage updates overnight"
                                 sub: "Downloads the next snapshot around 03:30. Solace never reboots on its own."
@@ -423,7 +436,7 @@ LazyLoader {
                             spacing: 14
                             RowLayout {
                                 spacing: 18
-                                SunMark { size: 72 }
+                                LogoMark { size: 72 }
                                 ColumnLayout {
                                     spacing: 2
                                     Label { text: "Solace OS"; role: "display"; font.pixelSize: 30; font.weight: Font.Bold }

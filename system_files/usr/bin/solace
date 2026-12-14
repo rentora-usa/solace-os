@@ -147,7 +147,7 @@ cmd_phase() {
 
 cmd_autostage() {
   case "${1:-}" in
-    on|off) pkexec /usr/libexec/solace-autostage "$1" ;;
+    on|off) systemctl start "solace-autostage@$1.service" ;;
     *) systemctl is-enabled solace-stage.timer >/dev/null 2>&1 && say on || say off ;;
   esac
 }

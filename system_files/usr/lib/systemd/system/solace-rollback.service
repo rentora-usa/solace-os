@@ -1,0 +1,8 @@
+[Unit]
+Description=Boot the previous Solace snapshot next time (never reboots)
+Documentation=man:bootc-rollback(8)
+ConditionPathExists=/run/ostree-booted
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bootc rollback

@@ -150,7 +150,7 @@ Scope {
             RowLayout {
                 anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter; bottomMargin: 34 }
                 spacing: 18
-                SunMark { size: 18 }
+                LogoMark { size: 18 }
                 Label { text: "solace"; role: "display"; dim: true }
                 Icon { visible: Status.hasBattery; name: Status.batteryIcon; rotation: 90; size: 16; color: Theme.dim; fill: 1 }
                 Label { visible: Status.hasBattery; text: Math.round(Status.batteryLevel * 100) + "%"; dim: true; font.pixelSize: 12 }

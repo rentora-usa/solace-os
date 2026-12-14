@@ -1,0 +1,56 @@
+#!/usr/bin/bash
+# Runs as the test user inside dbus-run-session. See run.sh.
+set -u
+OUT=/out
+export XDG_RUNTIME_DIR="/tmp/xdg-$(id -u)"
+mkdir -p -m 0700 "$XDG_RUNTIME_DIR"
+export LIBGL_ALWAYS_SOFTWARE=1          # no GPU on the CI runner: Mesa llvmpipe
+
+# 1. Host compositor: sway on a virtual 1920x1080 screen.
+cat > /tmp/sway.conf <<'CONF'
+output HEADLESS-1 resolution 1920x1080 position 0 0 scale 1
+default_border none
+default_floating_border none
+CONF
+WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
+  sway -c /tmp/sway.conf > "$OUT/sway.log" 2>&1 &
+for _ in $(seq 40); do [ -S "$XDG_RUNTIME_DIR/wayland-1" ] && break; sleep 0.5; done
+HOST=wayland-1
+
+shot() { sleep "${2:-4}"; WAYLAND_DISPLAY=$HOST grim -o HEADLESS-1 "$OUT/$1.png" && echo "shot $1"; }
+
+# 2. The real Solace session (same environment as solace-session), nested in sway.
+(
+  export WAYLAND_DISPLAY=$HOST XDG_CURRENT_DESKTOP=niri XDG_SESSION_DESKTOP=solace
+  export QT_QPA_PLATFORM=wayland QT_QPA_PLATFORMTHEME=gtk3
+  export NIRI_CONFIG=/usr/share/solace/niri/config.kdl
+  exec niri > "$OUT/session.log" 2>&1
+) &
+for _ in $(seq 60); do NIRI_SOCKET=$(ls "$XDG_RUNTIME_DIR"/niri.*.sock 2>/dev/null | head -1); [ -n "$NIRI_SOCKET" ] && break; sleep 0.5; done
+export NIRI_SOCKET
+echo "niri socket: $NIRI_SOCKET"
+QS=(qs -p /usr/share/solace/shell ipc call)
+
+shot 01-desktop-night 20
+
+"${QS[@]}" launcher toggle; shot 02-launcher
+"${QS[@]}" launcher close
+"${QS[@]}" control toggle; shot 03-control-center
+"${QS[@]}" control toggle
+"${QS[@]}" settings open system; shot 04-settings-updates
+"${QS[@]}" settings open about; shot 05-settings-about
+"${QS[@]}" settings toggle
+
+niri msg action spawn -- solace-terminal
+shot 06-terminal 8
+niri msg action close-window
+
+"${QS[@]}" phase set day; shot 07-desktop-day 8
+"${QS[@]}" phase set night
+
+# 3. The login screen, in SDDM's own test mode.
+niri msg action quit --skip-confirmation 2>/dev/null; sleep 2
+WAYLAND_DISPLAY=$HOST QT_QPA_PLATFORM=wayland \
+  sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/solace > "$OUT/greeter.log" 2>&1 &
+shot 08-login 10
+exit 0

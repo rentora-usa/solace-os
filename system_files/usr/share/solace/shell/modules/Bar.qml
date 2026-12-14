@@ -45,7 +45,7 @@ PanelWindow {
                 id: brandRow
                 anchors.centerIn: parent
                 spacing: 7
-                SunMark { size: 16 }
+                LogoMark { size: 16 }
                 Label { text: "solace"; role: "display"; font.pixelSize: 14 }
             }
             MouseArea {

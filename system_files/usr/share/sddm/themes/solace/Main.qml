@@ -68,35 +68,17 @@ Rectangle {
     }
 
     // ------------------------------------------------------------------ backdrop
-    Rectangle {
+    // The same Aurora artwork as the desktop (night version), so login flows into the session.
+    Rectangle { anchors.fill: parent; color: "#0f151b" }
+    Image {
         anchors.fill: parent
-        gradient: Gradient {
-            GradientStop { position: 0; color: "#141b21" }
-            GradientStop { position: 1; color: "#10151a" }
-        }
+        source: "file:///usr/share/solace/wallpapers/night-" + (root.width > 2560 ? "3840x2160" : root.width > 1920 ? "2560x1440" : "1920x1080") + ".png"
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        smooth: true
     }
-    Rectangle {
-        width: parent.width * 0.9; height: width
-        radius: width / 2
-        x: parent.width * 0.22 - width / 2; y: parent.height * 0.30 - height / 2
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(231 / 255, 169 / 255, 76 / 255, 0.10) }
-            GradientStop { position: 0.5; color: Qt.rgba(231 / 255, 169 / 255, 76 / 255, 0.03) }
-            GradientStop { position: 1.0; color: "transparent" }
-        }
-        opacity: 0.9
-    }
-    Rectangle {
-        width: parent.width * 0.8; height: width
-        radius: width / 2
-        x: parent.width * 0.80 - width / 2; y: parent.height * 0.62 - height / 2
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "transparent" }
-            GradientStop { position: 0.5; color: Qt.rgba(79 / 255, 183 / 255, 179 / 255, 0.04) }
-            GradientStop { position: 1.0; color: Qt.rgba(79 / 255, 183 / 255, 179 / 255, 0.08) }
-        }
-        opacity: 0.8
-    }
+    // soften it slightly so the clock and password field stay the focus
+    Rectangle { anchors.fill: parent; color: Qt.rgba(0.04, 0.06, 0.08, 0.35) }
 
     // ------------------------------------------------------------------ clock
     property date now: new Date()
