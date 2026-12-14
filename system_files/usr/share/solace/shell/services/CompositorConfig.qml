@@ -13,7 +13,8 @@ Singleton {
     readonly property string path: Settings.dir + "/niri.kdl"
 
     function q(s) { return "\"" + String(s).replace(/["\\]/g, "") + "\""; }
-    function flag(name, on) { return name + " " + (on ? "true" : "false"); }
+    // niri flags are switched on by being present; an absent flag is off.
+    function flag(L, indent, name, on) { if (on) L.push(indent + name); }
     function num(v, lo, hi, d) {
         const n = Number(v);
         return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d;
@@ -46,17 +47,17 @@ Singleton {
         L.push("        repeat-rate " + Math.round(num(o.repeatRate, 10, 80, 30)));
         L.push("    }");
         L.push("    touchpad {");
-        L.push("        " + flag("tap", o.touchpadTap));
-        L.push("        " + flag("natural-scroll", o.touchpadNatural));
-        L.push("        " + flag("dwt", o.touchpadDwt));
+        flag(L, "        ", "tap", o.touchpadTap);
+        flag(L, "        ", "natural-scroll", o.touchpadNatural);
+        flag(L, "        ", "dwt", o.touchpadDwt);
         L.push("        accel-speed " + num(o.touchpadSpeed, -1, 1, 0.2).toFixed(2));
         L.push("    }");
         L.push("    mouse {");
-        L.push("        " + flag("natural-scroll", o.mouseNatural));
+        flag(L, "        ", "natural-scroll", o.mouseNatural);
         L.push("        accel-speed " + num(o.mouseSpeed, -1, 1, 0).toFixed(2));
         L.push("        accel-profile " + q(o.mouseAccel ? "adaptive" : "flat"));
         L.push("    }");
-        if (!o.focusFollowsMouse) L.push("    focus-follows-mouse false");
+        flag(L, "    ", "focus-follows-mouse max-scroll-amount=\"0%\"", o.focusFollowsMouse);
         L.push("}");
         L.push("layout {");
         L.push("    gaps " + Math.round(num(o.gaps, 0, 48, 14)));

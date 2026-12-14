@@ -2,6 +2,8 @@
 # Starts a Solace desktop session (niri compositor + Solace shell).
 CONF_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 mkdir -p "$CONF_HOME/solace"
+# Settings-driven compositor choices (included by the Solace niri config).
+[ -f "$CONF_HOME/solace/niri.kdl" ] || cp /usr/share/solace/niri/settings-default.kdl "$CONF_HOME/solace/niri.kdl"
 
 # Users may take over the compositor config by creating their own; otherwise
 # they track the system default, which updates with each snapshot.

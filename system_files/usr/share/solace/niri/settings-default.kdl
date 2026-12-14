@@ -1,0 +1,10 @@
+// Solace's default input choices. Copied to ~/.config/solace/niri.kdl at the
+// first login; from then on Solace Settings writes that file.
+input {
+    touchpad {
+        tap
+        natural-scroll
+        dwt
+    }
+    focus-follows-mouse max-scroll-amount="0%"
+}

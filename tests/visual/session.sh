@@ -29,6 +29,9 @@ cat > ~/.config/solace/settings.json <<'JSON'
   "focusFollowsMouse": false, "gaps": 14, "clock24": true,
   "outputs": { "winit": { "scale": 1 }, "DP-9": { "mode": "2560x1440@143.973", "scale": 1.25 } } }
 JSON
+# First login: solace-session seeds the defaults; niri must accept them.
+cp /usr/share/solace/niri/settings-default.kdl ~/.config/solace/niri.kdl
+{ echo "== first-login defaults: niri validate"; niri validate -c /usr/share/solace/niri/config.kdl 2>&1; echo "exit=$?"; } > "$OUT/niri-default.txt" 2>&1
 
 # 2. The real Solace session (same environment as solace-session), nested in sway.
 (

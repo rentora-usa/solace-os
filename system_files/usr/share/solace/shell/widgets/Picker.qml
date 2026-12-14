@@ -5,7 +5,9 @@ import qs.services
 // A compact dropdown: shows the current choice; clicking opens a list just below
 // (inline, so it works inside layer-shell surfaces). model: [{ value, label, sub? }]
 // Set `searchable` for long lists (time zones, keyboard layouts).
-ColumnLayout {
+// The button is the item's size; the open list hangs below it, and `overflow`
+// tells the containing SettingRow how much room to make for it.
+Item {
     id: p
     property var model: []
     property var value
@@ -15,25 +17,28 @@ ColumnLayout {
     property real buttonWidth: 260
     property bool open: false
     signal picked(var value)
-    spacing: 6
+    readonly property real overflow: open ? list.height + 6 : 0
 
-    readonly property var current: model.find(o => o.value === value) ?? null
+    implicitWidth: buttonWidth
+    implicitHeight: 34
+
+    readonly property var current: (model || []).find(o => o.value === value) ?? null
     readonly property var filtered: {
         const q = search.text.trim().toLowerCase();
-        if (!q) return model;
-        return model.filter(o => (o.label + " " + (o.sub ?? "") + " " + o.value).toLowerCase().includes(q));
+        if (!q) return model || [];
+        return (model || []).filter(o => (o.label + " " + (o.sub ?? "") + " " + o.value).toLowerCase().includes(q));
     }
+    function choose(v) { p.open = false; search.text = ""; p.picked(v); }
 
     Rectangle {
-        Layout.preferredWidth: p.buttonWidth
-        implicitHeight: 34
+        anchors.fill: parent
         radius: Theme.rSm
         color: bm.containsMouse ? Theme.elev2 : Theme.elev
         border.width: 1
         border.color: p.open ? Theme.accent : Theme.border
         RowLayout {
             anchors { fill: parent; leftMargin: 12; rightMargin: 8 }
-            Label { Layout.fillWidth: true; text: p.current ? p.current.label : p.placeholder; dim: !p.current; font.pixelSize: 13 }
+            Label { Layout.fillWidth: true; text: p.current ? p.current.label : p.placeholder; dim: !p.current; font.pixelSize: 13; elide: Text.ElideRight }
             Icon { name: p.open ? "expand_less" : "expand_more"; size: 18; color: Theme.dim }
         }
         MouseArea {
@@ -43,9 +48,12 @@ ColumnLayout {
     }
 
     Rectangle {
+        id: list
         visible: p.open
-        Layout.preferredWidth: Math.max(p.buttonWidth, 300)
-        implicitHeight: listCol.implicitHeight + 12
+        anchors { top: parent.bottom; topMargin: 6; right: parent.right }
+        width: Math.max(p.buttonWidth, 300)
+        height: listCol.implicitHeight + 12
+        z: 10
         radius: Theme.rSm
         color: Theme.elev
         border.width: 1
@@ -54,7 +62,7 @@ ColumnLayout {
             id: listCol
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
             spacing: 2
-            TextBox { id: search; visible: p.searchable; Layout.fillWidth: true; icon: "search"; placeholder: "Search"; onAccepted: if (p.filtered.length) { p.picked(p.filtered[0].value); p.open = false; } }
+            TextBox { id: search; visible: p.searchable; Layout.fillWidth: true; icon: "search"; placeholder: "Search"; onAccepted: if (p.filtered.length) p.choose(p.filtered[0].value) }
             ListView {
                 Layout.fillWidth: true
                 implicitHeight: Math.min(p.filtered.length, p.maxVisible) * 34
@@ -62,6 +70,7 @@ ColumnLayout {
                 model: p.filtered
                 boundsBehavior: Flickable.StopAtBounds
                 delegate: Rectangle {
+                    id: opt
                     required property var modelData
                     width: ListView.view.width
                     height: 34
@@ -71,11 +80,11 @@ ColumnLayout {
                     RowLayout {
                         anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                         spacing: 8
-                        Label { text: parent.parent.modelData.label; font.pixelSize: 13; Layout.fillWidth: !parent.parent.modelData.sub }
-                        Label { visible: !!parent.parent.modelData.sub; text: parent.parent.modelData.sub ?? ""; dim: true; font.pixelSize: 11; Layout.fillWidth: true }
-                        Icon { visible: parent.parent.sel; name: "check"; size: 16; color: Theme.accent }
+                        Label { text: opt.modelData.label; font.pixelSize: 13; Layout.fillWidth: !opt.modelData.sub; elide: Text.ElideRight; Layout.maximumWidth: 240 }
+                        Label { visible: !!opt.modelData.sub; text: opt.modelData.sub ?? ""; dim: true; font.pixelSize: 11; Layout.fillWidth: true; elide: Text.ElideRight }
+                        Icon { visible: opt.sel; name: "check"; size: 16; color: Theme.accent }
                     }
-                    MouseArea { id: im; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { p.picked(parent.modelData.value); p.open = false; } }
+                    MouseArea { id: im; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: p.choose(opt.modelData.value) }
                 }
             }
             Label { visible: p.filtered.length === 0; text: "No matches"; dim: true; Layout.margins: 8 }

@@ -31,7 +31,7 @@ ColumnLayout {
             Rectangle {
                 required property int index
                 readonly property var it: col.children[index]
-                visible: index > 0 && it.visible && it.height > 0
+                visible: !!it && it.visible && it.height > 0 && it.y > 0.5
                 x: 16; width: parent.width - 32; height: 1
                 y: it.y
                 color: Theme.borderSoft

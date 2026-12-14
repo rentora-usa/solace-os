@@ -6,14 +6,12 @@ input {
         xkb { }
         numlock
     }
-    touchpad {
-        tap
-        natural-scroll
-        dwt
-        accel-speed 0.2
-    }
+    // Tap-to-click, natural scrolling, typing guard and focus-follows-mouse are
+    // on/off choices in Settings, so they live only in the generated
+    // ~/.config/solace/niri.kdl (included at the end): niri flags can be added
+    // by an include but not removed.
+    touchpad { accel-speed 0.2; }
     mouse { accel-profile "flat"; }
-    focus-follows-mouse max-scroll-amount="0%"
     warp-mouse-to-focus
 }
 
