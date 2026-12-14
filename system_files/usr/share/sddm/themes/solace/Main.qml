@@ -19,16 +19,41 @@ Rectangle {
     readonly property color ink: "#241a08"
     readonly property color danger: "#ec6a5e"
 
+    // On a fresh install there is no "last user" yet, so fall back to the
+    // first account on the machine (the one created in the installer).
     property string user: userModel.lastUser
     property int session: sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
     property string error: ""
     property bool busy: false
 
+    Repeater {
+        model: userModel
+        delegate: Item {
+            required property int index
+            required property string name
+            Component.onCompleted: if (index === 0 && root.user.length === 0) root.user = name
+        }
+    }
+
+    // Start typing in whichever field still needs something.
+    Component.onCompleted: Qt.callLater(() => (root.user.length ? password : userInput).forceActiveFocus())
+
     function login() {
-        if (busy || user.length === 0) return;
+        if (busy) return;
+        if (root.user.trim().length === 0) {
+            error = "Type your username first";
+            userInput.forceActiveFocus();
+            shake.restart();
+            return;
+        }
+        if (password.text.length === 0) {
+            error = "Type your password";
+            password.forceActiveFocus();
+            return;
+        }
         busy = true;
         error = "";
-        sddm.login(user, password.text, session);
+        sddm.login(root.user.trim(), password.text, session);
     }
 
     Connections {
@@ -126,10 +151,19 @@ Rectangle {
                     id: userInput
                     text: root.user
                     color: root.text
+                    width: Math.max(110, contentWidth)
                     font.family: "Inter"; font.pixelSize: 15; font.weight: Font.Medium
                     onTextEdited: root.user = text
+                    onAccepted: password.forceActiveFocus()
                     KeyNavigation.tab: password
                     selectByMouse: true
+                    Text {
+                        visible: userInput.text.length === 0
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Username"
+                        color: root.dim
+                        font: userInput.font
+                    }
                 }
             }
         }
