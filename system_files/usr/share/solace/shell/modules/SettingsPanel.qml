@@ -136,7 +136,7 @@ LazyLoader {
                                     anchors { fill: parent; leftMargin: 10 }
                                     spacing: 10
                                     Icon { name: parent.parent.modelData.icon; size: 18; fill: parent.parent.sel ? 1 : 0; color: parent.parent.sel ? Theme.accent : Theme.dim }
-                                    Label { text: parent.parent.modelData.label; color: parent.parent.sel ? Theme.text : Theme.dim; font.weight: parent.parent.sel ? Font.DemiBold : Font.Normal }
+                                    Label { text: parent.parent.modelData.label; color: parent.parent.sel ? Theme.text : Theme.dim; font.weight: parent.parent.sel ? Font.DemiBold : Font.Normal; horizontalAlignment: Text.AlignLeft; Layout.fillWidth: true }
                                 }
                                 MouseArea { id: navMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Ui.settingsPage = parent.modelData.id }
                             }

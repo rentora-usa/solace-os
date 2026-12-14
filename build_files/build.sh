@@ -83,6 +83,10 @@ chmod 0755 /usr/bin/solace /usr/bin/solace-session /usr/bin/solace-terminal /usr
 # Opening the terminal from the launcher or dock goes through solace-terminal too (VM-safe).
 sed -i "s|^Exec=kitty|Exec=solace-terminal|" /usr/share/applications/kitty.desktop
 grep -q "^Exec=solace-terminal" /usr/share/applications/kitty.desktop
+# foot comes in as a dependency; kitty is the Solace terminal, so keep foot out of the launcher.
+for f in foot footclient foot-server; do
+  [ -f "/usr/share/applications/$f.desktop" ] && echo "NoDisplay=true" >> "/usr/share/applications/$f.desktop"
+done
 
 # Flathub for sandboxed apps (the default install target of `solace install`)
 mkdir -p /etc/flatpak/remotes.d

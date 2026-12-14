@@ -15,6 +15,9 @@ cp /usr/bin/sway /usr/local/bin/sway-test
 cp -a /repo/system_files/. /
 chmod 0755 /usr/bin/solace /usr/bin/solace-session /usr/bin/solace-terminal /usr/libexec/solace-autostage
 sed -i "s|^Exec=kitty|Exec=solace-terminal|" /usr/share/applications/kitty.desktop
+for f in foot footclient foot-server; do
+  [ -f "/usr/share/applications/$f.desktop" ] && echo "NoDisplay=true" >> "/usr/share/applications/$f.desktop"
+done
 bash /repo/build_files/branding.sh >/dev/null
 
 {
