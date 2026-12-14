@@ -5,12 +5,14 @@ set -euxo pipefail
 # ---------------------------------------------------------------- repos
 dnf -y install dnf5-plugins
 dnf -y copr enable yalter/niri
-dnf -y copr enable errornointernet/quickshell
 
 # ---------------------------------------------------------------- packages
 PACKAGES=(
   # compositor + shell
-  niri xwayland-satellite quickshell
+  niri xwayland-satellite
+  # runtime libraries for Quickshell (compiled in the Containerfile against this exact Qt)
+  qt6-qtbase qt6-qtbase-gui qt6-qtdeclarative qt6-qtwayland qt6-qtsvg qt6-qtshadertools
+  jemalloc pipewire-libs libdrm mesa-libgbm polkit-libs pam libxcb
   xdg-desktop-portal-gnome xdg-desktop-portal-gtk
   gnome-keyring lxqt-policykit swayidle
   # login + boot splash
@@ -37,7 +39,16 @@ PACKAGES=(
 dnf -y install --setopt=install_weak_deps=False "${PACKAGES[@]}"
 
 dnf -y copr disable yalter/niri
-dnf -y copr disable errornointernet/quickshell
+
+# Quickshell uses private Qt APIs: refuse to ship an image where it was built
+# against a different Qt than the one installed, or the desktop will not start.
+built_qt=$(cat /usr/share/solace/quickshell-built-with-qt)
+image_qt=$(rpm -q --qf "%{VERSION}" qt6-qtbase)
+if [ "$built_qt" != "$image_qt" ]; then
+  echo "Quickshell was built for Qt $built_qt but the image has Qt $image_qt" >&2
+  exit 1
+fi
+quickshell --version
 
 # ---------------------------------------------------------------- fonts not packaged in Fedora
 FONTDIR=/usr/share/fonts/solace
