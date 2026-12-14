@@ -123,7 +123,7 @@ Singleton {
     function syncApps() {
         Quickshell.execDetached(["gsettings", "set", "org.gnome.desktop.interface", "color-scheme", isDay ? "prefer-light" : "prefer-dark"]);
         Quickshell.execDetached(["gsettings", "set", "org.gnome.desktop.interface", "gtk-theme", isDay ? "adw-gtk3" : "adw-gtk3-dark"]);
-        Quickshell.execDetached(["gsettings", "set", "org.gnome.desktop.interface", "icon-theme", isDay ? "Papirus-Light" : "Papirus-Dark"]);
+        Quickshell.execDetached(["gsettings", "set", "org.gnome.desktop.interface", "icon-theme", "Solace"]);
         Quickshell.execDetached(["gsettings", "set", "org.gnome.desktop.interface", "accent-color", accentSet[4]]);
         Quickshell.execDetached(["gsettings", "set", "org.gnome.desktop.interface", "enable-animations", Settings.opts.reduceMotion ? "false" : "true"]);
     }

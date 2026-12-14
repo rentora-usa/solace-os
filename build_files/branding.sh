@@ -31,3 +31,49 @@ for v in night day; do
   done
 done
 ls -la "$W"
+
+# ---------------------------------------------------------------- icon theme
+# "Solace": our own app icons (dark squircle tiles in amber and teal), Papirus's
+# amber folder set promoted to the default folder icons, and Papirus underneath
+# for everything else.
+T=/usr/share/icons/Solace
+P=/usr/share/icons/Papirus
+[ -d "$P" ] || { echo "Papirus icon theme missing"; exit 1; }
+# Common names some apps and menus ask for, pointing at our icons.
+for pair in utilities-terminal:kitty system-file-manager:org.gnome.Nautilus \
+            accessories-text-editor:org.gnome.TextEditor image-viewer:org.gnome.Loupe \
+            preferences-system:solace-settings preferences-desktop:solace-settings; do
+  ln -sf "${pair#*:}.svg" "$T/scalable/apps/${pair%%:*}.svg"
+done
+dirs="scalable/apps"
+for d in "$P"/*x*/places; do
+  size=$(basename "$(dirname "$d")")
+  case "$size" in *@*) continue ;; esac
+  n=0
+  mkdir -p "$T/$size/places"
+  for f in "$d"/*-orange*.svg; do
+    [ -e "$f" ] || continue
+    name=$(basename "$f"); plain=${name/-orange/}
+    ln -sf "$(readlink -f "$f")" "$T/$size/places/$plain"
+    n=$((n + 1))
+  done
+  [ "$n" -gt 0 ] && dirs="$dirs,$size/places"
+done
+echo "$dirs" | grep -q places || { echo "No amber folder icons found in Papirus"; exit 1; }
+{
+  echo "[Icon Theme]"
+  echo "Name=Solace"
+  echo "Comment=Solace OS icons, on top of Papirus"
+  echo "Inherits=Papirus,Adwaita,hicolor"
+  echo "Directories=$dirs"
+  echo
+  echo "[scalable/apps]"
+  echo "Size=128"; echo "MinSize=16"; echo "MaxSize=512"; echo "Context=Applications"; echo "Type=Scalable"
+  for sd in ${dirs//,/ }; do
+    [ "$sd" = scalable/apps ] && continue
+    s=${sd%%x*}
+    echo; echo "[$sd]"; echo "Size=$s"; echo "Context=Places"; echo "Type=Fixed"
+  done
+} > "$T/index.theme"
+gtk-update-icon-cache -f -t "$T" >/dev/null 2>&1 || true
+echo "Solace icon theme: $(find "$T" \( -type f -o -type l \) -name '*.svg' | wc -l) icons in $dirs"

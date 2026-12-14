@@ -72,7 +72,7 @@ Scope {
                 }
                 Label {
                     Layout.alignment: Qt.AlignHCenter
-                    text: Qt.formatDateTime(clock.date, "h:mm")
+                    text: Qt.formatDateTime(clock.date, Settings.opts.clock24 ? "HH:mm" : "h:mm")
                     role: "display"
                     font.pixelSize: 120
                     font.weight: Font.Bold

@@ -2,6 +2,7 @@
 # Runs as the test user inside dbus-run-session. See run.sh.
 set -u
 OUT=/out
+export HOME=/home/$(id -un)
 export XDG_RUNTIME_DIR="/tmp/xdg-$(id -u)"
 mkdir -p -m 0700 "$XDG_RUNTIME_DIR"
 export LIBGL_ALWAYS_SOFTWARE=1          # no GPU on the CI runner: Mesa llvmpipe
@@ -19,6 +20,16 @@ HOST=wayland-1
 
 shot() { sleep "${2:-4}"; WAYLAND_DISPLAY=$HOST grim -o HEADLESS-1 "$OUT/$1.png" && echo "shot $1"; }
 
+# Non-default settings, so the generated niri config (~/.config/solace/niri.kdl)
+# exercises the riskier syntax: disabled flags, layout variants, output blocks.
+mkdir -p ~/.config/solace
+cat > ~/.config/solace/settings.json <<'JSON'
+{ "keyboardLayouts": "us,de(nodeadkeys)", "keyboardOptions": "grp:alt_shift_toggle",
+  "mouseAccel": false, "mouseNatural": true, "touchpadTap": false, "touchpadDwt": false,
+  "focusFollowsMouse": false, "gaps": 14, "clock24": true,
+  "outputs": { "winit": { "scale": 1 }, "DP-9": { "mode": "2560x1440@143.973", "scale": 1.25 } } }
+JSON
+
 # 2. The real Solace session (same environment as solace-session), nested in sway.
 (
   export WAYLAND_DISPLAY=$HOST XDG_CURRENT_DESKTOP=niri XDG_SESSION_DESKTOP=solace
@@ -34,12 +45,20 @@ QS=(env WAYLAND_DISPLAY="$NIRI_WL" qs -p /usr/share/solace/shell ipc call)
 
 shot 01-desktop-night 20
 
+# The shell has written the generated config by now; niri must accept it.
+{
+  echo "== ~/.config/solace/niri.kdl"; cat ~/.config/solace/niri.kdl || echo "(not written)"
+  echo "== niri validate"; niri validate -c /usr/share/solace/niri/config.kdl 2>&1; echo "exit=$?"
+} > "$OUT/niri-config.txt" 2>&1
+
 "${QS[@]}" launcher toggle; shot 02-launcher
 "${QS[@]}" launcher close
 "${QS[@]}" control toggle; shot 03-control-center
 "${QS[@]}" control toggle
-"${QS[@]}" settings open system; shot 04-settings-updates
-"${QS[@]}" settings open about; shot 05-settings-about
+n=10
+for p in network bluetooth sound displays input power appearance desktop apps datetime system about; do
+  "${QS[@]}" settings open "$p"; shot "s$n-settings-$p" 3; n=$((n + 1))
+done
 "${QS[@]}" settings toggle
 
 niri msg action spawn -- solace-terminal

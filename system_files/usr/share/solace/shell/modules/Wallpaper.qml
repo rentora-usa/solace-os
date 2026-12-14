@@ -41,4 +41,15 @@ PanelWindow {
         opacity: Theme.day
         visible: opacity > 0.001
     }
+    // A picture of your own from Settings → Appearance, over the Aurora artwork.
+    Image {
+        anchors.fill: parent
+        readonly property string pick: Settings.opts.wallpaper || "aurora"
+        visible: pick !== "aurora" && status === Image.Ready
+        source: pick !== "aurora" ? "file://" + pick : ""
+        sourceSize.width: win.physW
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        smooth: true
+    }
 }

@@ -7,6 +7,8 @@ set -euo pipefail
 
 # Test-only tools (not shipped): a headless host compositor and a screenshot tool.
 dnf -y -q install sway grim dbus-daemon dbus-tools >/dev/null
+# New runtime packages, so a preview against an older image still works.
+dnf -y -q install xdg-utils xkeyboard-config gtk-update-icon-cache nm-connection-editor >/dev/null || true
 # Fedora gives sway a file capability, which containers refuse to exec; a plain copy has none.
 cp /usr/bin/sway /usr/local/bin/sway-test
 
@@ -18,17 +20,18 @@ sed -i "s|^Exec=kitty|Exec=solace-terminal|" /usr/share/applications/kitty.deskt
 for f in foot footclient foot-server; do
   [ -f "/usr/share/applications/$f.desktop" ] && echo "NoDisplay=true" >> "/usr/share/applications/$f.desktop"
 done
-bash /repo/build_files/branding.sh >/dev/null
+bash /repo/build_files/branding.sh > /out/branding.log 2>&1 || { echo "branding.sh failed"; cat /out/branding.log; exit 1; }
+glib-compile-schemas /usr/share/glib-2.0/schemas
 
 {
   echo "== image"; grep -E "PRETTY_NAME|SOLACE_BUILD" /usr/lib/os-release
   echo "== quickshell"; quickshell --version
   echo "== qt6-qtsvg plugins"; rpm -ql qt6-qtsvg | grep plugins
-  echo "== Papirus icons used by the dock"
-  for i in firefox org.gnome.Nautilus kitty org.gnome.TextEditor application-x-executable; do
-    printf '%-28s %s\n' "$i" "$(find /usr/share/icons/Papirus-Dark /usr/share/icons/Papirus -name "$i.svg" 2>/dev/null | head -1)"
+  echo "== Solace icon theme"; sed -n "1,6p" /usr/share/icons/Solace/index.theme | cut -c1-300
+  for i in firefox org.gnome.Nautilus kitty org.gnome.TextEditor solace-settings folder folder-documents user-home; do
+    printf "%-24s %s\n" "$i" "$(find -L /usr/share/icons/Solace /usr/share/icons/Papirus/48x48 -name "$i.svg" 2>/dev/null | head -1)"
   done
-  echo "== Papirus-Dark index"; grep -E "^Inherits|^Directories" /usr/share/icons/Papirus-Dark/index.theme | cut -c1-200
+  echo "== gsettings icon theme"; gsettings get org.gnome.desktop.interface icon-theme
   echo "== firefox desktop entries"; ls /usr/share/applications | grep -i -E "firefox|mozilla"
   echo "== polkit rule"; ls -l /usr/share/polkit-1/rules.d/50-solace.rules
 } > /out/info.txt 2>&1 || true

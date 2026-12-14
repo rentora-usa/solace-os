@@ -34,6 +34,8 @@ PACKAGES=(
   google-noto-sans-fonts google-noto-emoji-fonts
   # tooling used by the shell and the solace CLI
   flatpak jq fd-find wl-clipboard curl unzip git
+  # Settings: default apps, keyboard layouts, icon cache, advanced network editor
+  xdg-utils xkeyboard-config gtk-update-icon-cache nm-connection-editor
   librsvg2-tools
 )
 dnf -y install --setopt=install_weak_deps=False "${PACKAGES[@]}"

@@ -1,9 +1,9 @@
 [Desktop Entry]
 Name=Settings
 GenericName=Solace Settings
-Comment=Phase, accent palette, motion, updates and snapshots
+Comment=Wi-Fi, Bluetooth, sound, displays, keyboard, power, appearance and updates
 Exec=qs -p /usr/share/solace/shell ipc call settings toggle
-Icon=preferences-system
+Icon=solace-settings
 Type=Application
 Categories=Settings;
-Keywords=theme;accent;phase;dark;light;update;snapshot;rollback;
+Keywords=wifi;network;bluetooth;sound;volume;display;resolution;keyboard;mouse;touchpad;power;battery;time;theme;accent;phase;wallpaper;update;snapshot;rollback;

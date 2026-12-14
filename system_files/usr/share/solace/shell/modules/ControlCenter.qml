@@ -74,7 +74,7 @@ LazyLoader {
                     SystemClock { id: clock; precision: SystemClock.Minutes }
                     ColumnLayout {
                         spacing: 0
-                        Label { text: Qt.formatDateTime(clock.date, "h:mm"); role: "display"; font.pixelSize: 30; font.weight: Font.Bold }
+                        Label { text: Qt.formatDateTime(clock.date, Settings.opts.clock24 ? "HH:mm" : "h:mm"); role: "display"; font.pixelSize: 30; font.weight: Font.Bold }
                         Label { text: Qt.formatDateTime(clock.date, "dddd, MMMM d"); dim: true }
                     }
                     Item { Layout.fillWidth: true }

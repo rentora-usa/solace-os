@@ -39,6 +39,29 @@ Singleton {
             property bool reduceMotion: false
             property bool batteryPercent: true
             property bool doNotDisturb: false
+            property string wallpaper: "aurora"   // "aurora" or an absolute image path
+            property bool clock24: false
+            // Keyboard & mouse (written to ~/.config/solace/niri.kdl, live-reloaded by niri)
+            property string keyboardLayouts: "us" // comma-separated xkb layouts, first is default
+            property string keyboardOptions: ""   // xkb options, e.g. "grp:alt_shift_toggle"
+            property int repeatDelay: 300         // ms
+            property int repeatRate: 30           // keys per second
+            property real mouseSpeed: 0           // -1..1
+            property bool mouseNatural: false
+            property bool mouseAccel: false       // false = flat profile
+            property real touchpadSpeed: 0.2
+            property bool touchpadNatural: true
+            property bool touchpadTap: true
+            property bool touchpadDwt: true
+            property bool focusFollowsMouse: true
+            // Windows
+            property int gaps: 14
+            // Displays: { "<connector>": { mode: "1920x1080@60.000", scale: 1.25 } }
+            property var outputs: ({})
+            // Power (seconds; 0 = never)
+            property int lockAfter: 600
+            property int screenOffAfter: 900
+            property int suspendAfter: 0
             // System
             property bool sandboxApps: true
             property bool autoStage: true

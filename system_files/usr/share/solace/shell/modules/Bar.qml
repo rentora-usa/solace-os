@@ -122,7 +122,7 @@ PanelWindow {
                 font.pixelSize: 12
             }
             Label {
-                text: Qt.formatDateTime(clock.date, "h:mm")
+                text: Qt.formatDateTime(clock.date, Settings.opts.clock24 ? "HH:mm" : "h:mm")
                 role: "display"
                 font.pixelSize: 14
                 font.features: ({ "tnum": 1 })

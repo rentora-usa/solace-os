@@ -15,3 +15,17 @@ polkit.addRule(function (action, subject) {
     }
     return polkit.Result.NOT_HANDLED;
 });
+
+// Settings → Date & time and About: time zone, network time and the computer's
+// name, for administrators in a local active session.
+polkit.addRule(function (action, subject) {
+    var allowed = [
+        "org.freedesktop.timedate1.set-timezone",
+        "org.freedesktop.timedate1.set-ntp",
+        "org.freedesktop.hostname1.set-static-hostname",
+        "org.freedesktop.hostname1.set-hostname"
+    ];
+    if (allowed.indexOf(action.id) < 0) return polkit.Result.NOT_HANDLED;
+    if (subject.local && subject.active && subject.isInGroup("wheel")) return polkit.Result.YES;
+    return polkit.Result.NOT_HANDLED;
+});

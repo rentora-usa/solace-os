@@ -111,7 +111,9 @@ layer-rule {
 spawn-at-startup "qs" "-p" "/usr/share/solace/shell"
 spawn-at-startup "lxqt-policykit-agent"
 spawn-at-startup "nm-applet" "--indicator"
-spawn-at-startup "swayidle" "-w" "timeout" "600" "qs -p /usr/share/solace/shell ipc call lock lock" "timeout" "900" "niri msg action power-off-monitors" "before-sleep" "qs -p /usr/share/solace/shell ipc call lock lock"
+// Idle locking, screen-off and sleep timers live in the shell (Settings → Power);
+// swayidle only makes sure the screen is locked before the machine sleeps.
+spawn-at-startup "swayidle" "-w" "before-sleep" "qs -p /usr/share/solace/shell ipc call lock lock"
 
 binds {
     // ---- Solace surfaces (as documented on the Solace site)
@@ -206,3 +208,7 @@ binds {
     Mod+Shift+E { quit; }
     Mod+Shift+P { power-off-monitors; }
 }
+
+// Choices from Solace Settings (keyboard, mouse, touchpad, gaps, displays).
+// Written by the shell; niri reloads it live. Must stay last so it wins.
+include optional=true "~/.config/solace/niri.kdl"

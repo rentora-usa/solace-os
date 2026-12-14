@@ -1,13 +1,17 @@
 //@ pragma UseQApplication
 //@ pragma Env QS_NO_RELOAD_POPUP=1
-//@ pragma IconTheme Papirus
+//@ pragma IconTheme Solace
 import QtQuick
 import Quickshell
 import qs.modules
+import qs.services
 
 // Solace shell entry point. One wallpaper, bar and dock per screen; the
 // overlay surfaces open on whichever screen has focus.
 ShellRoot {
+    // Background services with no UI of their own: referencing them here creates them.
+    readonly property bool servicesUp: CompositorConfig.ready && Idle.ready
+
     Variants {
         model: Quickshell.screens
         delegate: Component { Wallpaper {} }
