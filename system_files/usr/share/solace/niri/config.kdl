@@ -117,7 +117,7 @@ binds {
     // ---- Solace surfaces (as documented on the Solace site)
     Mod+Space        hotkey-overlay-title="Open launcher"           { spawn "qs" "-p" "/usr/share/solace/shell" "ipc" "call" "launcher" "toggle"; }
     Mod+D            hotkey-overlay-title=null                      { spawn "qs" "-p" "/usr/share/solace/shell" "ipc" "call" "launcher" "toggle"; }
-    Mod+Return       hotkey-overlay-title="New terminal"            { spawn "kitty"; }
+    Mod+Return       hotkey-overlay-title="New terminal"            { spawn "solace-terminal"; }
     Mod+P            hotkey-overlay-title="Toggle day/night phase"  { spawn "qs" "-p" "/usr/share/solace/shell" "ipc" "call" "phase" "toggle"; }
     Mod+Shift+R      hotkey-overlay-title="Roll back last update"   { spawn "qs" "-p" "/usr/share/solace/shell" "ipc" "call" "rollback" "prompt"; }
     Mod+N            hotkey-overlay-title="Notifications & controls" { spawn "qs" "-p" "/usr/share/solace/shell" "ipc" "call" "control" "toggle"; }

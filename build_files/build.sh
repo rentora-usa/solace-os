@@ -87,7 +87,10 @@ echo "SOLACE_CODENAME=${SOLACE_CODENAME}" >> /usr/lib/os-release
 # ---------------------------------------------------------------- session
 # Solace ships its own session entry; hide the bare niri one to avoid confusion.
 rm -f /usr/share/wayland-sessions/niri.desktop
-chmod 0755 /usr/bin/solace /usr/bin/solace-session /usr/libexec/solace-autostage
+chmod 0755 /usr/bin/solace /usr/bin/solace-session /usr/bin/solace-terminal /usr/libexec/solace-autostage
+# Opening the terminal from the launcher or dock goes through solace-terminal too (VM-safe).
+sed -i "s|^Exec=kitty|Exec=solace-terminal|" /usr/share/applications/kitty.desktop
+grep -q "^Exec=solace-terminal" /usr/share/applications/kitty.desktop
 
 # Flathub for sandboxed apps (the default install target of `solace install`)
 mkdir -p /etc/flatpak/remotes.d

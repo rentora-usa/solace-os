@@ -1,0 +1,8 @@
+#!/usr/bin/bash
+# Opens the Solace terminal (kitty). kitty draws with OpenGL, and the virtual
+# GPUs in VirtualBox and VMware can't run it, which leaves an empty window.
+# There, draw on the CPU instead (Mesa llvmpipe): still smooth for a terminal.
+case "$(systemd-detect-virt --vm 2>/dev/null)" in
+  oracle|vmware) export LIBGL_ALWAYS_SOFTWARE=1 ;;
+esac
+exec kitty "$@"

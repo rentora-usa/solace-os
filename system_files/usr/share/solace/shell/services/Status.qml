@@ -26,9 +26,11 @@ Singleton {
 
     // ------------------------------------------------------------ battery
     readonly property var battery: UPower.displayDevice
-    readonly property bool hasBattery: battery?.isLaptopBattery ?? false
+    // VMs often expose a "battery" that never reports a level: only show a real one.
+    readonly property bool hasBattery: (battery?.isLaptopBattery ?? false) && (battery?.ready ?? false) && Number.isFinite(battery?.percentage)
     readonly property real batteryLevel: {
         const p = battery?.percentage ?? 0;
+        if (!Number.isFinite(p)) return 0;
         return p > 1 ? p / 100 : p;
     }
     readonly property bool charging: battery?.state === UPowerDeviceState.Charging || battery?.state === UPowerDeviceState.FullyCharged

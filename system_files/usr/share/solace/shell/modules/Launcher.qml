@@ -35,7 +35,7 @@ LazyLoader {
             { name: "Toggle day/night phase", icon: "contrast", keywords: "theme dark light night day phase", run: () => Ui.togglePhase() },
             { name: "Follow the sun", icon: "routine", keywords: "auto phase theme", run: () => Ui.autoPhase() },
             { name: "Settings", icon: "tune", keywords: "preferences accent", run: () => { Ui.settingsOpen = true; } },
-            { name: "Update system", icon: "system_update_alt", keywords: "upgrade snapshot solace update", run: () => Quickshell.execDetached(["kitty", "--hold", "solace", "update"]) },
+            { name: "Update system", icon: "system_update_alt", keywords: "upgrade snapshot solace update", run: () => Quickshell.execDetached(["solace-terminal", "--hold", "solace", "update"]) },
             { name: "Roll back last update", icon: "history", keywords: "rollback snapshot undo restore", run: () => { Ui.rollbackOpen = true; } },
             { name: "Screenshot", icon: "screenshot_region", keywords: "capture print", run: () => Niri.action("screenshot") },
             { name: "Overview", icon: "grid_view", keywords: "workspaces expose windows", run: () => Niri.action("toggle-overview") },
@@ -113,7 +113,7 @@ LazyLoader {
             }
             if (raw.startsWith(">")) {
                 const cmd = raw.slice(1).trim();
-                if (cmd) out.push({ kind: "Run", name: cmd, sub: "Run in terminal", icon: "terminal", run: () => Quickshell.execDetached(["kitty", "--hold", "sh", "-c", cmd]) });
+                if (cmd) out.push({ kind: "Run", name: cmd, sub: "Run in terminal", icon: "terminal", run: () => Quickshell.execDetached(["solace-terminal", "--hold", "sh", "-c", cmd]) });
                 return out;
             }
 
