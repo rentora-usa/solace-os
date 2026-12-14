@@ -48,6 +48,9 @@ niri msg action close-window
 "${QS[@]}" phase set day; shot 07-desktop-day 8
 "${QS[@]}" phase set night
 
+qs log -p /usr/share/solace/shell > "$OUT/shell.log" 2>&1
+kitty +runpy "from kitty.constants import config_dir; print('kitty config dir:', config_dir)" >> "$OUT/shell.log" 2>&1
+
 # 3. The login screen, in SDDM's own test mode.
 niri msg action quit --skip-confirmation 2>/dev/null; sleep 2
 WAYLAND_DISPLAY=$HOST QT_QPA_PLATFORM=wayland \

@@ -3,7 +3,7 @@ name: Build Solace image
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "docs/**"]
+    paths-ignore: ["**.md", "docs/**", "tests/**", ".github/workflows/preview.yml"]
   pull_request:
     branches: [main]
   schedule:
