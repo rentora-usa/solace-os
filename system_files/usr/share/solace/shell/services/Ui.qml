@@ -75,7 +75,7 @@ Singleton {
     }
     IpcHandler {
         target: "brightness"
-        function up(): void { Status.setBrightness(Status.brightness + 0.05); }
-        function down(): void { Status.setBrightness(Status.brightness - 0.05); }
+        function up(): void { Hardware.setBrightness(Hardware.brightness + 0.05); }
+        function down(): void { Hardware.setBrightness(Hardware.brightness - 0.05); }
     }
 }

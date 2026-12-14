@@ -5,6 +5,8 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 
+// (Named Hardware, not Status: Quickshell.Services.SystemTray exports a `Status` type
+// that would shadow it in any file importing the tray.)
 // Hardware state for the bar and control center: audio, battery, network, brightness.
 Singleton {
     id: root

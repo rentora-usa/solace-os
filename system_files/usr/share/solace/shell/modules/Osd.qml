@@ -42,9 +42,9 @@ PanelWindow {
     property bool armed: false
     Timer { interval: 2500; running: true; onTriggered: win.armed = true }
     Connections {
-        target: Status
-        function onVolumeChanged() { if (win.armed) win.show(Status.volumeIcon, "", Status.volume); }
-        function onMutedChanged() { if (win.armed) win.show(Status.volumeIcon, Status.muted ? "Muted" : "", Status.muted ? -1 : Status.volume); }
+        target: Hardware
+        function onVolumeChanged() { if (win.armed) win.show(Hardware.volumeIcon, "", Hardware.volume); }
+        function onMutedChanged() { if (win.armed) win.show(Hardware.volumeIcon, Hardware.muted ? "Muted" : "", Hardware.muted ? -1 : Hardware.volume); }
     }
 
     Surface {

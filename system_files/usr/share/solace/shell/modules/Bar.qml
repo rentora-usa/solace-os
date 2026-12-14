@@ -230,21 +230,21 @@ PanelWindow {
                 id: statusRow
                 anchors.centerIn: parent
                 spacing: 9
-                Icon { name: Status.netIcon; size: 16; fill: 1 }
-                Icon { name: Status.volumeIcon; size: 16; fill: 1; visible: Status.audioReady }
+                Icon { name: Hardware.netIcon; size: 16; fill: 1 }
+                Icon { name: Hardware.volumeIcon; size: 16; fill: 1; visible: Hardware.audioReady }
                 RowLayout {
-                    visible: Status.hasBattery
+                    visible: Hardware.hasBattery
                     spacing: 3
                     Icon {
-                        name: Status.batteryIcon
+                        name: Hardware.batteryIcon
                         size: 16
                         fill: 1
                         rotation: 90
-                        color: Status.batteryLevel < 0.2 && !Status.charging ? Theme.danger : Theme.text
+                        color: Hardware.batteryLevel < 0.2 && !Hardware.charging ? Theme.danger : Theme.text
                     }
                     Label {
                         visible: Settings.opts.batteryPercent
-                        text: Math.round(Status.batteryLevel * 100) + "%"
+                        text: Math.round(Hardware.batteryLevel * 100) + "%"
                         font.pixelSize: 12
                         font.features: ({ "tnum": 1 })
                     }
@@ -273,7 +273,7 @@ PanelWindow {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Ui.openOnly("controlOpen")
-                onWheel: w => Status.setVolume(Status.volume + (w.angleDelta.y > 0 ? 0.05 : -0.05))
+                onWheel: w => Hardware.setVolume(Hardware.volume + (w.angleDelta.y > 0 ? 0.05 : -0.05))
             }
         }
     }

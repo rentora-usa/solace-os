@@ -22,8 +22,11 @@ PanelWindow {
     mask: Region { item: plate }
 
     // ------------------------------------------------------------ model
+    // Apps that changed their ID upstream; keeps pins saved under the old name working.
+    readonly property var renamed: ({ "firefox": "org.mozilla.firefox" })
     function entryFor(id) {
-        return DesktopEntries.byId(id) ?? DesktopEntries.heuristicLookup(id);
+        const real = renamed[id] ?? id;
+        return DesktopEntries.byId(real) ?? DesktopEntries.heuristicLookup(real);
     }
     readonly property var items: {
         const out = [];

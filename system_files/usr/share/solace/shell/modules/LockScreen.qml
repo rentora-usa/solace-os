@@ -152,8 +152,8 @@ Scope {
                 spacing: 18
                 LogoMark { size: 18 }
                 Label { text: "solace"; role: "display"; dim: true }
-                Icon { visible: Status.hasBattery; name: Status.batteryIcon; rotation: 90; size: 16; color: Theme.dim; fill: 1 }
-                Label { visible: Status.hasBattery; text: Math.round(Status.batteryLevel * 100) + "%"; dim: true; font.pixelSize: 12 }
+                Icon { visible: Hardware.hasBattery; name: Hardware.batteryIcon; rotation: 90; size: 16; color: Theme.dim; fill: 1 }
+                Label { visible: Hardware.hasBattery; text: Math.round(Hardware.batteryLevel * 100) + "%"; dim: true; font.pixelSize: 12 }
             }
         }
     }

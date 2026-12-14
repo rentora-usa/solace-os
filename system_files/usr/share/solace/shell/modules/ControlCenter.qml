@@ -98,11 +98,11 @@ LazyLoader {
                     columns: 2
                     rowSpacing: 8; columnSpacing: 8
                     Tile {
-                        icon: Status.netType === "ethernet" ? "lan" : "wifi"
-                        title: Status.netType === "ethernet" ? "Wired" : "Wi-Fi"
-                        sub: Status.netName || (Status.wifiEnabled ? "Not connected" : "Off")
-                        on: Status.netType !== "none" || Status.wifiEnabled
-                        onActivated: Status.setWifi(!Status.wifiEnabled)
+                        icon: Hardware.netType === "ethernet" ? "lan" : "wifi"
+                        title: Hardware.netType === "ethernet" ? "Wired" : "Wi-Fi"
+                        sub: Hardware.netName || (Hardware.wifiEnabled ? "Not connected" : "Off")
+                        on: Hardware.netType !== "none" || Hardware.wifiEnabled
+                        onActivated: Hardware.setWifi(!Hardware.wifiEnabled)
                     }
                     Tile {
                         icon: Theme.isDay ? "light_mode" : "dark_mode"
@@ -132,18 +132,18 @@ LazyLoader {
                     spacing: 6
                     SliderRow {
                         Layout.fillWidth: true
-                        visible: Status.audioReady
-                        icon: Status.volumeIcon
-                        value: Status.muted ? 0 : Status.volume
-                        onMoved: v => Status.setVolume(v)
-                        onIconClicked: Status.toggleMute()
+                        visible: Hardware.audioReady
+                        icon: Hardware.volumeIcon
+                        value: Hardware.muted ? 0 : Hardware.volume
+                        onMoved: v => Hardware.setVolume(v)
+                        onIconClicked: Hardware.toggleMute()
                     }
                     SliderRow {
                         Layout.fillWidth: true
-                        visible: Status.hasBacklight
+                        visible: Hardware.hasBacklight
                         icon: "brightness_6"
-                        value: Status.brightness
-                        onMoved: v => Status.setBrightness(v)
+                        value: Hardware.brightness
+                        onMoved: v => Hardware.setBrightness(v)
                     }
                 }
 

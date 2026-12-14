@@ -43,7 +43,7 @@ Singleton {
             property bool sandboxApps: true
             property bool autoStage: true
             // Dock
-            property list<string> pinned: ["firefox", "org.gnome.Nautilus", "kitty", "org.gnome.TextEditor", "solace-settings"]
+            property list<string> pinned: ["org.mozilla.firefox", "org.gnome.Nautilus", "kitty", "org.gnome.TextEditor", "solace-settings"]
         }
     }
 }
