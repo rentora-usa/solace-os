@@ -13,7 +13,7 @@ default_border none
 default_floating_border none
 CONF
 WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
-  sway -c /tmp/sway.conf > "$OUT/sway.log" 2>&1 &
+  /usr/local/bin/sway-test -c /tmp/sway.conf > "$OUT/sway.log" 2>&1 &
 for _ in $(seq 40); do [ -S "$XDG_RUNTIME_DIR/wayland-1" ] && break; sleep 0.5; done
 HOST=wayland-1
 
