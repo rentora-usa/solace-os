@@ -26,6 +26,7 @@ bash /repo/build_files/branding.sh >/dev/null
     printf '%-28s %s\n' "$i" "$(find /usr/share/icons/Papirus-Dark /usr/share/icons/Papirus -name "$i.svg" 2>/dev/null | head -1)"
   done
   echo "== Papirus-Dark index"; grep -E "^Inherits|^Directories" /usr/share/icons/Papirus-Dark/index.theme | cut -c1-200
+  echo "== firefox desktop entries"; ls /usr/share/applications | grep -i -E "firefox|mozilla"
   echo "== polkit rule"; ls -l /usr/share/polkit-1/rules.d/50-solace.rules
 } > /out/info.txt 2>&1 || true
 

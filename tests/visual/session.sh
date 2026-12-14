@@ -29,7 +29,8 @@ shot() { sleep "${2:-4}"; WAYLAND_DISPLAY=$HOST grim -o HEADLESS-1 "$OUT/$1.png"
 for _ in $(seq 60); do NIRI_SOCKET=$(ls "$XDG_RUNTIME_DIR"/niri.*.sock 2>/dev/null | head -1); [ -n "$NIRI_SOCKET" ] && break; sleep 0.5; done
 export NIRI_SOCKET
 echo "niri socket: $NIRI_SOCKET"
-QS=(qs -p /usr/share/solace/shell ipc call)
+NIRI_WL=$(basename "$NIRI_SOCKET" | cut -d. -f2)   # e.g. wayland-2: the display the shell runs on
+QS=(env WAYLAND_DISPLAY="$NIRI_WL" qs -p /usr/share/solace/shell ipc call)
 
 shot 01-desktop-night 20
 
@@ -48,7 +49,7 @@ niri msg action close-window
 "${QS[@]}" phase set day; shot 07-desktop-day 8
 "${QS[@]}" phase set night
 
-qs log -p /usr/share/solace/shell > "$OUT/shell.log" 2>&1
+WAYLAND_DISPLAY="$NIRI_WL" qs log -p /usr/share/solace/shell > "$OUT/shell.log" 2>&1
 kitty +runpy "from kitty.constants import config_dir; print('kitty config dir:', config_dir)" >> "$OUT/shell.log" 2>&1
 
 # 3. The login screen, in SDDM's own test mode.
