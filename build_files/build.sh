@@ -105,6 +105,8 @@ grep -q '^VARIANT_ID=' /usr/lib/os-release \
   || echo 'VARIANT_ID=solace' >> /usr/lib/os-release
 echo "SOLACE_BUILD=${SOLACE_BUILD}" >> /usr/lib/os-release
 echo "SOLACE_CODENAME=${SOLACE_CODENAME}" >> /usr/lib/os-release
+# A fresh install is called "solace" on the network until its owner renames it.
+echo "DEFAULT_HOSTNAME=solace" >> /usr/lib/os-release
 
 # ---------------------------------------------------------------- session
 # Solace ships its own session entry; hide the bare niri one to avoid confusion.

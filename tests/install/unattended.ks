@@ -9,6 +9,9 @@ zerombr
 clearpart --all --initlabel --disklabel=gpt
 autopart --nohome --type=btrfs
 bootloader --append="console=tty0 console=ttyS0,115200"
+# Anaconda only boots to the login screen after a graphical install unless told to;
+# the real ISO installs graphically, so match that here.
+xconfig --startxonboot
 rootpw --lock
 user --name=tester --password=solace-test --plaintext --groups=wheel
 poweroff
@@ -23,6 +26,7 @@ sleep 20
   echo "SOLACE-TEST version: $PRETTY_NAME build ${SOLACE_BUILD:-?}"
   echo "SOLACE-TEST image: $(bootc status --format=json 2>/dev/null | jq -r '.status.booted.image.image.image // "unknown"')"
   echo "SOLACE-TEST sddm: $(systemctl is-active sddm)"
+  echo "SOLACE-TEST default target: $(systemctl get-default)"
   echo "SOLACE-TEST state: $(systemctl is-system-running)"
   echo "SOLACE-TEST failed units: $(systemctl --failed --no-legend --plain | awk '{print $1}' | tr '\n' ' ')"
   echo "SOLACE-TEST user: $(id tester 2>&1)"
@@ -34,15 +38,15 @@ chmod 0755 /etc/solace-installtest.sh
 cat > /etc/systemd/system/solace-installtest.service <<'EOF'
 [Unit]
 Description=Report install-test results on the serial console
-After=graphical.target sddm.service
+After=multi-user.target sddm.service
 
 [Service]
 Type=oneshot
 ExecStart=/bin/sh /etc/solace-installtest.sh
 
 [Install]
-WantedBy=graphical.target
+WantedBy=multi-user.target
 EOF
-mkdir -p /etc/systemd/system/graphical.target.wants
-ln -sf ../solace-installtest.service /etc/systemd/system/graphical.target.wants/solace-installtest.service
+mkdir -p /etc/systemd/system/multi-user.target.wants
+ln -sf ../solace-installtest.service /etc/systemd/system/multi-user.target.wants/solace-installtest.service
 %end
