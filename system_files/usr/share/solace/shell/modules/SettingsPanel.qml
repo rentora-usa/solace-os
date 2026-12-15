@@ -120,7 +120,7 @@ LazyLoader {
                                             visible: parent.modelData.title.length > 0
                                             text: parent.modelData.title
                                             role: "eyebrow"; dim: true; font.pixelSize: 10
-                                            Layout.leftMargin: 10; Layout.topMargin: 12; Layout.bottomMargin: 4
+                                            Layout.leftMargin: 10; Layout.topMargin: 9; Layout.bottomMargin: 3
                                         }
                                         Repeater {
                                             model: parent.modelData.pages
@@ -128,7 +128,7 @@ LazyLoader {
                                                 required property var modelData
                                                 readonly property bool sel: win.page.id === modelData.id
                                                 Layout.fillWidth: true
-                                                implicitHeight: 36
+                                                implicitHeight: 31
                                                 radius: 7
                                                 color: sel ? Theme.accentSoft : navMouse.containsMouse ? Theme.alpha(Theme.text, 0.05) : "transparent"
                                                 RowLayout {

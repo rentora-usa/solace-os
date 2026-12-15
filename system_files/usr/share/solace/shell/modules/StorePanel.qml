@@ -351,7 +351,6 @@ LazyLoader {
                                             Layout.fillWidth: true
                                             Label { Layout.fillWidth: true; Layout.maximumWidth: implicitWidth; text: cell.modelData.name; font.weight: Font.DemiBold; font.pixelSize: 14 }
                                             Icon { visible: !!cell.modelData.verified; name: "verified"; size: 14; fill: 1; color: Theme.accent2 }
-                                            Item { Layout.fillWidth: true }
                                         }
                                         Label {
                                             Layout.fillWidth: true

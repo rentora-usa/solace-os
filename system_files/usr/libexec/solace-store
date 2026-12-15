@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Backend for the Solace Store (the shell's app store panel).
 
-  solace-store catalog [--refresh]   write the Flathub catalog to ~/.cache/solace/store/catalog.json
+  solace-store catalog [--refresh]   write the Flathub catalog to ~/.cache/solace/store/catalog-v2.json
   solace-store installed             JSON list of installed apps
   solace-store updates               JSON list of apps with updates
   solace-store install ID            \
@@ -59,10 +59,11 @@ def description(comp):
     for el in d:
         if XML_LANG in el.attrib:
             continue
+        # appstream text keeps the XML's line breaks and indentation; reflow it
         if el.tag == "p":
-            parts.append(plain(el))
+            parts.append(" ".join(plain(el).split()))
         elif el.tag in ("ul", "ol"):
-            parts.extend("• " + plain(li) for li in el if li.tag == "li" and XML_LANG not in li.attrib)
+            parts.extend("• " + " ".join(plain(li).split()) for li in el if li.tag == "li" and XML_LANG not in li.attrib)
     text = "\n\n".join(p for p in parts if p)
     return text[:2400]
 
@@ -157,7 +158,7 @@ def parse_catalog():
 
 def cmd_catalog(args):
     os.makedirs(CACHE, exist_ok=True)
-    out = os.path.join(CACHE, "catalog.json")
+    out = os.path.join(CACHE, "catalog-v2.json")  # bump when the format changes
     src = os.path.join(APPSTREAM, "appstream.xml.gz")
     stale = not os.path.exists(src) or time.time() - os.path.getmtime(src) > 86400
     if "--refresh" in args or stale:

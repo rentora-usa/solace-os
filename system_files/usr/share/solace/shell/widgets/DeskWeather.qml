@@ -42,15 +42,15 @@ DeskCard {
             }
         }
         Rectangle { visible: !!card.c; Layout.fillWidth: true; implicitHeight: 1; color: Theme.borderSoft }
-        RowLayout {
+        Row {
+            id: days
             visible: !!card.c && Weather.days.length > 1
             Layout.fillWidth: true
-            spacing: 0
             Repeater {
                 model: Weather.days.slice(1, 5)
                 ColumnLayout {
                     required property var modelData
-                    Layout.fillWidth: true
+                    width: days.width / 4
                     spacing: 3
                     Label { Layout.alignment: Qt.AlignHCenter; text: Qt.formatDate(new Date(modelData.date + "T12:00:00"), "ddd"); dim: true; font.pixelSize: 11 }
                     Icon { Layout.alignment: Qt.AlignHCenter; name: Weather.icon(modelData.code, true); size: 20; fill: 1; color: Theme.accent2 }

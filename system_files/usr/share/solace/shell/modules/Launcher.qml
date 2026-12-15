@@ -190,7 +190,7 @@ LazyLoader {
                 out.push({ kind: "Commands", name: c.name, sub: "", icon: c.icon, run: c.run });
 
             const setHits = settingPages.map(p => ({ p, s: Math.max(score(p.name, q), score(p.keywords, q) * 0.6) }))
-                .filter(x => x.s > 0).sort((x, y) => y.s - x.s).slice(0, 3);
+                .filter(x => x.s >= 12).sort((x, y) => y.s - x.s).slice(0, 3);
             for (const { p } of setHits)
                 out.push({ kind: "Settings", name: p.name, sub: "Open in Settings", icon: p.icon, run: () => { Ui.closeAll(); Ui.settingsPage = p.page; Ui.settingsOpen = true; } });
 
@@ -198,7 +198,7 @@ LazyLoader {
                 out.push({ kind: "Files", name: f.split("/").pop() || f, sub: f.replace(Quickshell.env("HOME"), "~"), icon: f.endsWith("/") ? "folder" : "draft", run: () => Quickshell.execDetached(["gio", "open", f]) });
 
             // Apps you could install, then a way into the Store
-            if (q.length >= 2 && !raw.startsWith("=")) {
+            if (q.length >= 2 && !raw.startsWith("=") && !out.some(r => r.kind === "Result")) {
                 const have = new Set(appHits.map(x => x.a.name.toLowerCase()));
                 for (const a of Store.search(raw).filter(a => !Store.isInstalled(a.id) && !have.has(a.name.toLowerCase())).slice(0, 3))
                     out.push({ kind: "Store", name: a.name, sub: a.summary, iconPath: a.icon.startsWith("/") ? "file://" + a.icon : a.icon, run: () => { Ui.closeAll(); Ui.storeApp = a.id; Ui.storeOpen = true; } });

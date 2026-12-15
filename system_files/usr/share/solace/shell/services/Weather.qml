@@ -78,7 +78,7 @@ Singleton {
 
     // WMO weather codes → Material Symbols icon and words
     function icon(code, isDay) {
-        if (code === 0) return isDay === false ? "clear_night" : "sunny";
+        if (code === 0) return isDay === false ? "clear_night" : "clear_day";
         if (code <= 2) return isDay === false ? "nights_stay" : "partly_cloudy_day";
         if (code === 3) return "cloud";
         if (code === 45 || code === 48) return "foggy";
