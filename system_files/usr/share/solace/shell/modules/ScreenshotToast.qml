@@ -24,18 +24,18 @@ Scope {
         nameFilters: ["*.png", "*.jpg"]
         sortField: FolderListModel.Time
         showDirs: false
-        onCountChanged: {
-            console.warn("[solace-debug] shots count", count, "status", status, "baseline", root.baseline);
-            if (status !== FolderListModel.Ready) return;
-            if (root.baseline >= 0 && count > root.baseline) {
-                root.latest = get(0, "filePath");
-                root.open = true;
-                hide.restart();
-            }
-            root.baseline = count;
+        // count can change while the model is still Loading, so check on both
+        onCountChanged: root.check()
+        onStatusChanged: root.check()
+    }
+    function check() {
+        if (shots.status !== FolderListModel.Ready) return;
+        if (baseline >= 0 && shots.count > baseline) {
+            latest = shots.get(0, "filePath");
+            open = true;
+            hide.restart();
         }
-        onFolderChanged: console.warn("[solace-debug] shots folder", folder)
-        onStatusChanged: if (status === FolderListModel.Ready && root.baseline < 0) root.baseline = count
+        baseline = shots.count;
     }
     property bool hovered: false
     Timer { id: hide; interval: 7000; onTriggered: if (!root.hovered) root.open = false }
