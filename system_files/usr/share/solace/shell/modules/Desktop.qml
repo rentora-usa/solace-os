@@ -272,8 +272,10 @@ PanelWindow {
                 FileView {
                     path: icon.isLauncher ? icon.filePath : ""
                     printErrors: false
+                    onLoadFailed: err => console.warn("[solace-debug] launcher load failed", icon.filePath, err)
                     onLoaded: {
                         const t = text();
+                        console.warn("[solace-debug] launcher loaded", icon.filePath, t.length);
                         icon.launcherName = (t.match(/^Name=(.*)$/m) || [, ""])[1];
                         icon.launcherIcon = (t.match(/^Icon=(.*)$/m) || [, ""])[1];
                     }

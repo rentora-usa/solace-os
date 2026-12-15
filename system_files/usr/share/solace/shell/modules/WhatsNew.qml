@@ -16,7 +16,8 @@ Scope {
     FileView {
         path: "/usr/share/solace/whats-new.json"
         printErrors: false
-        onLoaded: { try { root.notes = JSON.parse(text()); } catch (e) {} root.decide(); }
+        onLoaded: { try { root.notes = JSON.parse(text()); } catch (e) { console.warn("[solace-debug] whatsnew parse", e); } console.warn("[solace-debug] whatsnew loaded", !!root.notes); root.decide(); }
+        onLoadFailed: err => console.warn("[solace-debug] whatsnew load failed", err)
     }
     // Wait until both the build number and the user's settings are known.
     Connections { target: Settings; function onLoadedChanged() { root.decide(); } }
@@ -32,7 +33,7 @@ Scope {
     }
     IpcHandler {
         target: "whatsnew"
-        function show(): void { root.open = true; }
+        function show(): void { console.warn("[solace-debug] whatsnew show, notes:", !!root.notes); root.open = true; }
         function hide(): void { root.open = false; }
     }
 

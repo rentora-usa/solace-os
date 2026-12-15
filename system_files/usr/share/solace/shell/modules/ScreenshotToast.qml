@@ -25,6 +25,7 @@ Scope {
         sortField: FolderListModel.Time
         showDirs: false
         onCountChanged: {
+            console.warn("[solace-debug] shots count", count, "status", status, "baseline", root.baseline);
             if (status !== FolderListModel.Ready) return;
             if (root.baseline >= 0 && count > root.baseline) {
                 root.latest = get(0, "filePath");
@@ -33,6 +34,7 @@ Scope {
             }
             root.baseline = count;
         }
+        onFolderChanged: console.warn("[solace-debug] shots folder", folder)
         onStatusChanged: if (status === FolderListModel.Ready && root.baseline < 0) root.baseline = count
     }
     Timer { id: hide; interval: 7000; onTriggered: if (!card.hovered) root.open = false }
