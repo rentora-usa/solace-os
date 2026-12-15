@@ -37,11 +37,13 @@ Scope {
         onFolderChanged: console.warn("[solace-debug] shots folder", folder)
         onStatusChanged: if (status === FolderListModel.Ready && root.baseline < 0) root.baseline = count
     }
-    Timer { id: hide; interval: 7000; onTriggered: if (!card.hovered) root.open = false }
+    property bool hovered: false
+    Timer { id: hide; interval: 7000; onTriggered: if (!root.hovered) root.open = false }
 
+    LazyLoader {
+    active: root.open
     PanelWindow {
         id: win
-        visible: root.open || card.opacity > 0
         screen: Niri.focusedScreen()
         WlrLayershell.namespace: "solace-screenshot"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -54,15 +56,16 @@ Scope {
 
         Surface {
             id: card
-            readonly property bool hovered: hov.containsMouse
             width: parent.width
             height: col.implicitHeight + 24
             anchors.bottom: parent.bottom
             radius: Theme.rLg
-            opacity: root.open ? 1 : 0
-            transform: Translate { x: root.open ? 0 : 40; Behavior on x { NumberAnimation { duration: Theme.motion(300); easing.type: Easing.OutCubic } } }
+            property bool shown: false
+            Component.onCompleted: shown = true
+            opacity: shown ? 1 : 0
+            transform: Translate { x: card.shown ? 0 : 40; Behavior on x { NumberAnimation { duration: Theme.motion(320); easing.type: Easing.OutBack; easing.overshoot: 0.8 } } }
             Behavior on opacity { NumberAnimation { duration: Theme.motion(220) } }
-            MouseArea { id: hov; anchors.fill: parent; hoverEnabled: true; onExited: hide.restart() }
+            MouseArea { id: hov; anchors.fill: parent; hoverEnabled: true; onContainsMouseChanged: { root.hovered = containsMouse; if (!containsMouse) hide.restart(); } }
 
             ColumnLayout {
                 id: col
@@ -97,5 +100,6 @@ Scope {
                 }
             }
         }
+    }
     }
 }

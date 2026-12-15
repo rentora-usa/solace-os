@@ -242,12 +242,14 @@ PanelWindow {
                 required property string filePath
                 required property bool fileIsDir
                 required property string fileSuffix
+                // the real extension (the model can report everything after the first dot)
+                readonly property string ext: fileIsDir ? "" : (fileName.includes(".") ? fileName.split(".").pop().toLowerCase() : "")
                 required property int index
                 readonly property var cell: desk.cells[fileName] ?? null
                 readonly property bool sel: !!desk.selected[fileName]
                 readonly property bool dragging: area.drag.active
-                readonly property bool isImage: !fileIsDir && desk.imageExt.includes(fileSuffix.toLowerCase())
-                readonly property bool isLauncher: !fileIsDir && fileSuffix === "desktop"
+                readonly property bool isImage: !fileIsDir && desk.imageExt.includes(ext)
+                readonly property bool isLauncher: !fileIsDir && ext === "desktop"
                 property string launcherName: ""
                 property string launcherIcon: ""
 
@@ -318,7 +320,7 @@ PanelWindow {
                         anchors.fill: parent
                         source: icon.isLauncher && icon.launcherIcon
                             ? (icon.launcherIcon.startsWith("/") ? "file://" + icon.launcherIcon : Quickshell.iconPath(icon.launcherIcon, "application-x-executable"))
-                            : desk.iconFor(icon.fileName, icon.fileIsDir, icon.fileSuffix)
+                            : desk.iconFor(icon.fileName, icon.fileIsDir, icon.ext)
                         layer.enabled: true
                         layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 0.4; shadowOpacity: 0.35; shadowVerticalOffset: 2 }
                     }

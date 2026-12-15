@@ -87,7 +87,7 @@ cp /usr/share/solace/wallpapers/night-1920x1080.png ~/Pictures/Screenshots/"Sola
 shot 35-screenshot-toast 3
 
 # What's new
-"${QS[@]}" whatsnew show; shot 34-whatsnew 3
+{ env WAYLAND_DISPLAY="$NIRI_WL" qs -p /usr/share/solace/shell ipc show; "${QS[@]}" whatsnew show; echo "exit=$?"; } > "$OUT/ipc.log" 2>&1; shot 34-whatsnew 3
 "${QS[@]}" whatsnew hide
 
 "${QS[@]}" launcher toggle; shot 02-launcher
