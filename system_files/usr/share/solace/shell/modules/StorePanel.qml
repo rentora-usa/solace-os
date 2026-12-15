@@ -346,11 +346,23 @@ LazyLoader {
                                         Layout.fillWidth: true
                                         Layout.alignment: Qt.AlignTop
                                         spacing: 2
-                                        RowLayout {
-                                            spacing: 4
+                                        // name, then the verified badge right after it
+                                        Item {
                                             Layout.fillWidth: true
-                                            Label { Layout.fillWidth: true; Layout.maximumWidth: implicitWidth; text: cell.modelData.name; font.weight: Font.DemiBold; font.pixelSize: 14 }
-                                            Icon { visible: !!cell.modelData.verified; name: "verified"; size: 14; fill: 1; color: Theme.accent2 }
+                                            implicitHeight: nameLabel.implicitHeight
+                                            Label {
+                                                id: nameLabel
+                                                width: Math.min(implicitWidth, parent.width - (verifiedBadge.visible ? 18 : 0))
+                                                text: cell.modelData.name
+                                                font.weight: Font.DemiBold; font.pixelSize: 14
+                                            }
+                                            Icon {
+                                                id: verifiedBadge
+                                                visible: !!cell.modelData.verified
+                                                x: nameLabel.width + 4
+                                                anchors.verticalCenter: nameLabel.verticalCenter
+                                                name: "verified"; size: 14; fill: 1; color: Theme.accent2
+                                            }
                                         }
                                         Label {
                                             Layout.fillWidth: true
