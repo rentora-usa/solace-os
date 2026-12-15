@@ -21,6 +21,7 @@ fun refresh_callback() {
     offset = Math.Sin(global.t / 40) * 3;
     logo.sprite.SetY(logo.base_y + offset);
     logo.sprite.SetOpacity(0.85 + Math.Sin(global.t / 40) * 0.15);
+    sweep_refresh();
 }
 Plymouth.SetRefreshFunction(refresh_callback);
 
@@ -53,5 +54,37 @@ fun display_normal_callback() {
 }
 Plymouth.SetDisplayNormalFunction(display_normal_callback);
 
-fun message_callback(text) { }
+# ---- status line: "Restarting…", "Installing update · …" (plymouth display-message)
+status_sprite = Sprite();
+fun show_status(text) {
+    status_sprite.SetImage(Image.Text(text, 0.788, 0.812, 0.831, 1, "Inter 13"));
+    status_sprite.SetPosition(W / 2 - status_sprite.GetImage().GetWidth() / 2, H / 2 + 76, 10);
+}
+fun message_callback(text) { show_status(text); }
 Plymouth.SetMessageFunction(message_callback);
+
+mode = Plymouth.GetMode();
+if (mode == "shutdown") show_status("Shutting down…");
+if (mode == "reboot") show_status("Restarting…");
+if (mode == "updates" || mode == "system-upgrade") show_status("Installing update · Don't turn off your computer");
+
+# While shutting down or installing, a soft light sweeps along the line instead
+# of a progress fill (there is no measurable progress).
+sweep_sprite = Sprite();
+fun busy() { return Plymouth.GetMode() != "boot" && Plymouth.GetMode() != "resume"; }
+fun sweep_refresh() {
+    if (!busy()) return;
+    track = Image("progress.png").Scale(bar_w, 3);
+    progress_sprite.SetImage(track);
+    progress_sprite.SetOpacity(0.18);
+    progress_sprite.SetPosition(W / 2 - bar_w / 2, H / 2 + 56, 10);
+    seg = 48;
+    pos = (global.t * 2) % (bar_w + seg) - seg;
+    left = pos; if (left < 0) left = 0;
+    right = pos + seg; if (right > bar_w) right = bar_w;
+    if (right - left >= 2) {
+        sweep_sprite.SetImage(Image("progress.png").Scale(right - left, 3));
+        sweep_sprite.SetPosition(W / 2 - bar_w / 2 + left, H / 2 + 56, 11);
+        sweep_sprite.SetOpacity(1);
+    } else sweep_sprite.SetOpacity(0);
+}

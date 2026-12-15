@@ -14,6 +14,7 @@ Singleton {
     property bool busy: false
     property string lastError: ""
     property string lastAction: ""   // "update" | "rollback" | "autostage" once one has finished
+    readonly property string running: busy ? actionProc.what : ""   // the action in progress
 
     function snapNo(d) {
         if (!d || !d.version) return "–";

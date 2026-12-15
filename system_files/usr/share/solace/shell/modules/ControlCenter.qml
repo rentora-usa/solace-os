@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Bluetooth
 import qs.services
 import qs.widgets
 
@@ -27,7 +28,9 @@ LazyLoader {
             property string title
             property string sub
             property bool on
+            property bool moreVisible: true
             signal activated()
+            signal more()
             Layout.fillWidth: true
             implicitHeight: 60
             radius: Theme.rMd
@@ -45,8 +48,21 @@ LazyLoader {
                     Label { Layout.fillWidth: true; text: tile.title; font.pixelSize: 13; font.weight: Font.DemiBold; color: tile.on ? Theme.accentInk : Theme.text }
                     Label { Layout.fillWidth: true; text: tile.sub; font.pixelSize: 11; color: tile.on ? Theme.alpha(Theme.accentInk, 0.75) : Theme.dim; visible: text.length > 0 }
                 }
+                Icon {
+                    visible: tile.moreVisible
+                    name: "chevron_right"; size: 18
+                    color: tile.on ? Theme.alpha(Theme.accentInk, 0.7) : Theme.dim
+                    MouseArea { anchors.fill: parent; anchors.margins: -10; z: 2; cursorShape: Qt.PointingHandCursor; onClicked: tile.more() }
+                }
             }
-            MouseArea { id: tileMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tile.activated() }
+            scale: tileMouse.pressed ? 0.97 : 1
+            Behavior on scale { NumberAnimation { duration: Theme.motion(120); easing.type: Easing.OutCubic } }
+            MouseArea {
+                id: tileMouse; anchors.fill: parent; z: -1
+                hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: m => m.button === Qt.RightButton ? tile.more() : tile.activated()
+            }
         }
 
         Surface {
@@ -103,28 +119,87 @@ LazyLoader {
                         sub: Hardware.netName || (Hardware.wifiEnabled ? "Not connected" : "Off")
                         on: Hardware.netType !== "none" || Hardware.wifiEnabled
                         onActivated: Hardware.setWifi(!Hardware.wifiEnabled)
+                        onMore: { Ui.closeAll(); Ui.settingsPage = "network"; Ui.settingsOpen = true; }
                     }
                     Tile {
-                        icon: Theme.isDay ? "light_mode" : "dark_mode"
-                        title: "Phase · " + Theme.phaseName
-                        sub: Settings.opts.phaseAware ? "Following the sun" : "Locked. Tap to follow the sun"
-                        on: Settings.opts.phaseAware
-                        onActivated: Settings.opts.phaseAware ? Ui.togglePhase() : Ui.autoPhase()
+                        readonly property var ad: Bluetooth.defaultAdapter
+                        readonly property var conn: (ad?.devices.values ?? []).filter(d => d.connected)
+                        icon: "bluetooth"
+                        title: "Bluetooth"
+                        sub: !ad ? "Unavailable" : !ad.enabled ? "Off" : conn.length ? (conn[0].name || conn[0].deviceName) + (conn.length > 1 ? " +" + (conn.length - 1) : "") : "On"
+                        on: ad?.enabled ?? false
+                        onActivated: if (ad) ad.enabled = !ad.enabled
+                        onMore: { Ui.closeAll(); Ui.settingsPage = "bluetooth"; Ui.settingsOpen = true; }
+                    }
+                    Tile {
+                        icon: "nightlight"
+                        title: "Night light"
+                        sub: Settings.opts.nightLight ? "Warm after sunset" : "Off"
+                        on: Settings.opts.nightLight
+                        onActivated: Settings.opts.nightLight = !Settings.opts.nightLight
+                        onMore: { Ui.closeAll(); Ui.settingsPage = "displays"; Ui.settingsOpen = true; }
                     }
                     Tile {
                         icon: "do_not_disturb_on"
                         title: "Do not disturb"
-                        sub: Settings.opts.doNotDisturb ? "Popups silenced" : ""
+                        moreVisible: false
+                        sub: Settings.opts.doNotDisturb ? "Popups silenced" : "Off"
                         on: Settings.opts.doNotDisturb
                         onActivated: Settings.opts.doNotDisturb = !Settings.opts.doNotDisturb
                     }
                     Tile {
-                        icon: "motion_photos_off"
-                        title: "Reduce motion"
-                        on: Settings.opts.reduceMotion
-                        onActivated: Settings.opts.reduceMotion = !Settings.opts.reduceMotion
+                        icon: "coffee"
+                        title: "Keep awake"
+                        moreVisible: false
+                        sub: Idle.caffeine ? "Won't lock or sleep" : "Off"
+                        on: Idle.caffeine
+                        onActivated: Idle.caffeine = !Idle.caffeine
+                    }
+                    Tile {
+                        icon: Theme.isDay ? "light_mode" : "dark_mode"
+                        title: "Phase · " + Theme.phaseName
+                        sub: Settings.opts.phaseAware ? "Following the sun" : "Locked"
+                        on: Settings.opts.phaseAware
+                        onActivated: Settings.opts.phaseAware ? Ui.togglePhase() : Ui.autoPhase()
+                        onMore: { Ui.closeAll(); Ui.settingsPage = "appearance"; Ui.settingsOpen = true; }
                     }
                 }
+
+                // Quick actions
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Repeater {
+                        id: quick
+                        readonly property var actions: [
+                            { icon: "screenshot_region", label: "Screenshot", run: () => { Ui.closeAll(); Niri.action("screenshot"); } },
+                            { icon: "content_paste", label: "Clipboard", run: () => { Ui.closeAll(); Ui.clipboardOpen = true; } },
+                            { icon: "folder", label: "Files", run: () => { Ui.closeAll(); Quickshell.execDetached(["nautilus"]); } },
+                            { icon: "terminal", label: "Terminal", run: () => { Ui.closeAll(); Quickshell.execDetached(["solace-terminal"]); } }
+                        ]
+                        model: actions
+                        Rectangle {
+                            required property var modelData
+                            required property int index
+                            Layout.fillWidth: true
+                            implicitHeight: 58
+                            radius: Theme.rMd
+                            color: qa.containsMouse ? Theme.elev2 : Theme.alpha(Theme.elev2, 0.6)
+                            border.width: 1; border.color: Theme.borderSoft
+                            scale: qa.pressed ? 0.95 : 1
+                            Behavior on scale { NumberAnimation { duration: Theme.motion(120); easing.type: Easing.OutCubic } }
+                            Behavior on color { ColorAnimation { duration: Theme.motion(120) } }
+                            ColumnLayout {
+                                anchors.centerIn: parent
+                                spacing: 3
+                                Icon { Layout.alignment: Qt.AlignHCenter; name: parent.parent.modelData.icon; size: 20; color: Theme.accent }
+                                Label { Layout.alignment: Qt.AlignHCenter; text: parent.parent.modelData.label; font.pixelSize: 11; dim: true }
+                            }
+                            MouseArea { id: qa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: quick.actions[parent.index].run() }
+                        }
+                    }
+                }
+
 
                 // Sliders
                 ColumnLayout {
@@ -147,6 +222,70 @@ LazyLoader {
                     }
                 }
 
+                // Now playing
+                Rectangle {
+                    id: mediaCard
+                    visible: Media.hasPlayer
+                    readonly property var p: Media.player
+                    Layout.fillWidth: true
+                    implicitHeight: 112
+                    radius: Theme.rMd
+                    clip: true
+                    color: Theme.alpha(Theme.elev2, 0.6)
+                    border.width: 1; border.color: Theme.borderSoft
+                    // album art wash
+                    Image {
+                        anchors.fill: parent
+                        source: mediaCard.p?.trackArtUrl ?? ""
+                        fillMode: Image.PreserveAspectCrop
+                        sourceSize: Qt.size(200, 200)
+                        opacity: 0.18
+                        asynchronous: true
+                    }
+                    RowLayout {
+                        anchors { fill: parent; margins: 12 }
+                        spacing: 12
+                        Rectangle {
+                            implicitWidth: 86; implicitHeight: 86; radius: Theme.rSm + 2
+                            color: Theme.accentSoft; clip: true
+                            Icon { anchors.centerIn: parent; name: "music_note"; size: 32; color: Theme.accent; visible: cover.status !== Image.Ready }
+                            Image { id: cover; anchors.fill: parent; source: mediaCard.p?.trackArtUrl ?? ""; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(172, 172); asynchronous: true }
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 3
+                            Label { Layout.fillWidth: true; text: mediaCard.p?.trackTitle ?? ""; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                            Label { Layout.fillWidth: true; text: mediaCard.p?.trackArtist || mediaCard.p?.identity || ""; dim: true; font.pixelSize: 12; elide: Text.ElideRight }
+                            // seek bar
+                            Rectangle {
+                                visible: (mediaCard.p?.lengthSupported ?? false) && mediaCard.p.length > 0
+                                Layout.fillWidth: true; Layout.topMargin: 4
+                                implicitHeight: 4; radius: 2
+                                color: Theme.alpha(Theme.text, 0.12)
+                                Rectangle {
+                                    height: parent.height; radius: 2; color: Theme.accent
+                                    width: parent.width * Math.min(1, (mediaCard.p?.position ?? 0) / Math.max(1, mediaCard.p?.length ?? 1))
+                                    Behavior on width { NumberAnimation { duration: Theme.motion(900) } }
+                                }
+                                MouseArea {
+                                    anchors.fill: parent; anchors.margins: -6
+                                    enabled: mediaCard.p?.canSeek ?? false
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: m => mediaCard.p.position = mediaCard.p.length * Math.max(0, Math.min(1, (m.x - 6) / (width - 12)))
+                                }
+                            }
+                            RowLayout {
+                                spacing: 2
+                                IconButton { icon: "skip_previous"; iconSize: 20; enabled: mediaCard.p?.canGoPrevious ?? false; onClicked: mediaCard.p.previous() }
+                                IconButton { icon: mediaCard.p?.isPlaying ? "pause" : "play_arrow"; iconSize: 22; active: true; onClicked: Media.toggle() }
+                                IconButton { icon: "skip_next"; iconSize: 20; enabled: mediaCard.p?.canGoNext ?? false; onClicked: mediaCard.p.next() }
+                                Item { Layout.fillWidth: true }
+                                Label { role: "mono"; dim: true; font.pixelSize: 10; visible: (mediaCard.p?.lengthSupported ?? false) && mediaCard.p.length > 0; text: Media.time(mediaCard.p?.position) + " / " + Media.time(mediaCard.p?.length) }
+                            }
+                        }
+                    }
+                }
+
                 Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.border }
 
                 // Notifications
@@ -163,19 +302,97 @@ LazyLoader {
                     }
                 }
 
-                ListView {
+                // Notifications, grouped by app (newest group first).
+                Flickable {
+                    id: notifList
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    spacing: 8
-                    model: Notifs.history.slice().reverse()
+                    contentHeight: groupsCol.implicitHeight
                     boundsBehavior: Flickable.StopAtBounds
-                    delegate: NotificationCard {
-                        required property var modelData
-                        notif: modelData
-                        width: ListView.view.width
-                        color: Theme.alpha(Theme.elev2, 0.6)
-                        onCloseRequested: modelData.dismiss()
+                    property var expanded: ({})
+                    readonly property var groups: {
+                        const out = [];
+                        const byApp = {};
+                        for (const n of Notifs.history.slice().reverse()) {
+                            const k = n.appName || "Other";
+                            if (!byApp[k]) { byApp[k] = { app: k, items: [] }; out.push(byApp[k]); }
+                            byApp[k].items.push(n);
+                        }
+                        return out;
+                    }
+                    ColumnLayout {
+                        id: groupsCol
+                        width: notifList.width
+                        spacing: 10
+                        Repeater {
+                            model: notifList.groups
+                            ColumnLayout {
+                                id: grp
+                                required property var modelData
+                                readonly property bool open: !!notifList.expanded[modelData.app] || modelData.items.length === 1
+                                Layout.fillWidth: true
+                                spacing: 6
+                                RowLayout {
+                                    visible: grp.modelData.items.length > 1
+                                    Layout.fillWidth: true
+                                    Label { text: grp.modelData.app; font.pixelSize: 12; font.weight: Font.DemiBold }
+                                    Rectangle {
+                                        implicitWidth: cnt.implicitWidth + 10; implicitHeight: 18; radius: 9
+                                        color: Theme.accentSoft
+                                        Label { id: cnt; anchors.centerIn: parent; text: grp.modelData.items.length; font.pixelSize: 10; color: Theme.accent }
+                                    }
+                                    Item { Layout.fillWidth: true }
+                                    Label {
+                                        text: grp.open ? "Show less" : "Show all"
+                                        font.pixelSize: 11; color: Theme.accent
+                                        MouseArea {
+                                            anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor
+                                            onClicked: { const e = Object.assign({}, notifList.expanded); e[grp.modelData.app] = !grp.open; notifList.expanded = e; }
+                                        }
+                                    }
+                                    IconButton { icon: "close"; iconSize: 14; onClicked: grp.modelData.items.slice().forEach(n => n.dismiss()) }
+                                }
+                                // collapsed: the newest card with a stacked edge behind it
+                                Item {
+                                    Layout.fillWidth: true
+                                    implicitHeight: (grp.open ? stack.implicitHeight : first.implicitHeight + (grp.modelData.items.length > 1 ? 8 : 0))
+                                    Behavior on implicitHeight { NumberAnimation { duration: Theme.motion(220); easing.type: Easing.OutCubic } }
+                                    clip: true
+                                    Rectangle {
+                                        visible: !grp.open && grp.modelData.items.length > 1
+                                        x: 10; y: 8; width: parent.width - 20; height: first.height
+                                        radius: Theme.rMd; color: Theme.alpha(Theme.elev2, 0.4)
+                                        border.width: 1; border.color: Theme.borderSoft
+                                    }
+                                    NotificationCard {
+                                        id: first
+                                        visible: !grp.open
+                                        width: parent.width
+                                        notif: grp.modelData.items[0]
+                                        color: Theme.alpha(Theme.elev2, 0.9)
+                                        onCloseRequested: notif.dismiss()
+                                        MouseArea { anchors.fill: parent; z: -1; onClicked: { const e = Object.assign({}, notifList.expanded); e[grp.modelData.app] = true; notifList.expanded = e; } }
+                                    }
+                                    ColumnLayout {
+                                        id: stack
+                                        visible: grp.open
+                                        width: parent.width
+                                        spacing: 6
+                                        Repeater {
+                                            model: grp.open ? grp.modelData.items : []
+                                            NotificationCard {
+                                                required property var modelData
+                                                Layout.fillWidth: true
+                                                notif: modelData
+                                                color: Theme.alpha(Theme.elev2, 0.6)
+                                                onCloseRequested: modelData.dismiss()
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     ColumnLayout {
@@ -186,6 +403,7 @@ LazyLoader {
                         Label { Layout.alignment: Qt.AlignHCenter; text: "All caught up"; dim: true }
                     }
                 }
+
 
                 // Footer
                 RowLayout {

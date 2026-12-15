@@ -62,6 +62,18 @@ Singleton {
             property int lockAfter: 600
             property int screenOffAfter: 900
             property int suspendAfter: 0
+            // Updates
+            property string lastAnnouncedUpdate: ""
+            property string lastSeenBuild: ""
+            // Desktop
+            property bool desktopIcons: true
+            property var desktopPositions: ({})
+            property bool widgetClock: true
+            property bool widgetMedia: true
+            // Tools
+            property bool clipboardHistory: true
+            property bool nightLight: false
+            property int nightLightTemp: 4500
             // System
             property bool sandboxApps: true
             property bool autoStage: true

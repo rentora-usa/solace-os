@@ -72,13 +72,51 @@ hotkey-overlay { skip-at-startup; }
 screenshot-path "~/Pictures/Screenshots/Solace %Y-%m-%d %H-%M-%S.png"
 
 animations {
-    workspace-switch { spring damping-ratio=1.0 stiffness=900 epsilon=0.0001; }
-    window-open { duration-ms 220; curve "ease-out-expo"; }
-    window-close { duration-ms 160; curve "ease-out-quad"; }
-    horizontal-view-movement { spring damping-ratio=1.0 stiffness=700 epsilon=0.0001; }
-    window-movement { spring damping-ratio=1.0 stiffness=700 epsilon=0.0001; }
-    window-resize { spring damping-ratio=1.0 stiffness=800 epsilon=0.0001; }
+    // Springs everywhere things move, tuned to settle quickly with a hint of give.
+    workspace-switch { spring damping-ratio=0.92 stiffness=800 epsilon=0.0001; }
+    horizontal-view-movement { spring damping-ratio=0.9 stiffness=700 epsilon=0.0001; }
+    window-movement { spring damping-ratio=0.86 stiffness=650 epsilon=0.0001; }
+    window-resize { spring damping-ratio=0.9 stiffness=750 epsilon=0.0001; }
+    overview-open-close { spring damping-ratio=0.9 stiffness=750 epsilon=0.0001; }
+    config-notification-open-close { spring damping-ratio=0.65 stiffness=1000 epsilon=0.001; }
+    screenshot-ui-open { duration-ms 220; curve "ease-out-quad"; }
+
+    // Windows rise into place with a little overshoot, and fade in.
+    window-open {
+        duration-ms 380
+        curve "linear"
+        custom-shader r#"
+            vec4 open_color(vec3 coords_geo, vec3 size_geo) {
+                float t = niri_clamped_progress;
+                float u = t - 1.0;
+                float back = 1.0 + 2.2 * u * u * u + 1.2 * u * u;   // ease-out-back
+                float s = 0.9 + 0.1 * back;
+                vec2 c = (coords_geo.xy - vec2(0.5, 0.5)) / s + vec2(0.5, 0.5);
+                c.y -= (1.0 - t) * 0.035;
+                vec3 tex = niri_geo_to_tex * vec3(c, 1.0);
+                if (tex.x < 0.0 || tex.x > 1.0 || tex.y < 0.0 || tex.y > 1.0) return vec4(0.0);
+                return texture2D(niri_tex, tex.st) * smoothstep(0.0, 0.45, t);
+            }
+        "#
+    }
+    // …and sink back slightly as they fade out.
+    window-close {
+        duration-ms 220
+        curve "ease-out-quad"
+        custom-shader r#"
+            vec4 close_color(vec3 coords_geo, vec3 size_geo) {
+                float t = niri_clamped_progress;
+                float s = 1.0 - 0.07 * t;
+                vec2 c = (coords_geo.xy - vec2(0.5, 0.5)) / s + vec2(0.5, 0.5);
+                c.y -= t * 0.02;
+                vec3 tex = niri_geo_to_tex * vec3(c, 1.0);
+                if (tex.x < 0.0 || tex.x > 1.0 || tex.y < 0.0 || tex.y > 1.0) return vec4(0.0);
+                return texture2D(niri_tex, tex.st) * (1.0 - t);
+            }
+        "#
+    }
 }
+
 
 // Rounded, clipped windows everywhere: the same 12px radius as Solace's cards.
 window-rule {
@@ -151,11 +189,14 @@ binds {
     Mod+F            { maximize-column; }
     Mod+Shift+F      { fullscreen-window; }
     Mod+C            { center-column; }
-    Mod+V            { toggle-window-floating; }
-    Mod+Shift+V      { switch-focus-between-floating-and-tiling; }
+    Mod+V            hotkey-overlay-title="Clipboard history" { spawn "qs" "-p" "/usr/share/solace/shell" "ipc" "call" "clipboard" "toggle"; }
+    Mod+Shift+V      { toggle-window-floating; }
+    Mod+Alt+V        { switch-focus-between-floating-and-tiling; }
     Mod+Minus        { set-column-width "-10%"; }
     Mod+Equal        { set-column-width "+10%"; }
     Mod+Tab          { toggle-overview; }
+    Alt+Tab          hotkey-overlay-title="Switch windows" { spawn "qs" "-p" "/usr/share/solace/shell" "ipc" "call" "switcher" "next"; }
+    Alt+Shift+Tab    hotkey-overlay-title=null { spawn "qs" "-p" "/usr/share/solace/shell" "ipc" "call" "switcher" "prev"; }
 
     // ---- workspaces: Ctrl+Alt+1–9 (site), Mod+1–9 also works
     Ctrl+Alt+1 { focus-workspace 1; }
@@ -200,6 +241,7 @@ binds {
     XF86MonBrightnessDown allow-when-locked=true { spawn "qs" "-p" "/usr/share/solace/shell" "ipc" "call" "brightness" "down"; }
 
     Print       { screenshot; }
+    Mod+Shift+S hotkey-overlay-title="Screenshot" { screenshot; }
     Ctrl+Print  { screenshot-screen; }
     Alt+Print   { screenshot-window; }
 

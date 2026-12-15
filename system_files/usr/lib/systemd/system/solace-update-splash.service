@@ -1,0 +1,16 @@
+[Unit]
+Description=Show "Installing update" on the shutdown splash
+DefaultDependencies=no
+# Units stop in reverse order: ordering after the finalizer means our stop
+# action runs first, so the message is up while the snapshot is installed.
+After=ostree-finalize-staged.service plymouth-start.service
+ConditionPathExists=/run/ostree-booted
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/true
+ExecStop=/usr/libexec/solace-update-splash
+
+[Install]
+WantedBy=multi-user.target

@@ -183,6 +183,72 @@ PanelWindow {
             color: Theme.border
         }
 
+        // Update indicator: download progress ring, or a badge when one is waiting.
+        Rectangle {
+            id: upd
+            readonly property string mode: Updates.active ? "downloading" : Snapshots.staged || Updates.state === "staged" ? "staged" : Updates.state === "available" ? "available" : ""
+            visible: mode !== ""
+            implicitWidth: updRow.implicitWidth + 16
+            implicitHeight: 28
+            radius: Theme.rSm
+            color: updMouse.containsMouse ? Theme.alpha(Theme.text, 0.07) : upd.mode === "staged" ? Theme.accentSoft : "transparent"
+            RowLayout {
+                id: updRow
+                anchors.centerIn: parent
+                spacing: 6
+                Item {
+                    implicitWidth: 18; implicitHeight: 18
+                    // progress ring
+                    Canvas {
+                        id: ring
+                        anchors.fill: parent
+                        visible: upd.mode === "downloading"
+                        property real v: Updates.fraction
+                        property real spin: 0
+                        onVChanged: requestPaint()
+                        onSpinChanged: if (v < 0) requestPaint()
+                        NumberAnimation on spin { running: ring.visible && ring.v < 0; from: 0; to: Math.PI * 2; duration: 1100; loops: Animation.Infinite }
+                        onPaint: {
+                            const c = getContext("2d");
+                            c.reset();
+                            c.lineWidth = 2; c.lineCap = "round";
+                            c.strokeStyle = Theme.alpha(Theme.text, 0.15);
+                            c.beginPath(); c.arc(9, 9, 7, 0, Math.PI * 2); c.stroke();
+                            c.strokeStyle = Theme.accent;
+                            c.beginPath();
+                            if (v < 0) c.arc(9, 9, 7, spin, spin + 1.6);
+                            else c.arc(9, 9, 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.03, v));
+                            c.stroke();
+                        }
+                    }
+                    Icon {
+                        anchors.centerIn: parent
+                        visible: upd.mode !== "downloading"
+                        name: upd.mode === "staged" ? "restart_alt" : "system_update_alt"
+                        size: 16; fill: 1
+                        color: Theme.accent
+                    }
+                }
+                Label {
+                    text: upd.mode === "downloading" ? (Updates.fraction >= 0 ? Math.round(Updates.fraction * 100) + "%" : "Updating")
+                        : upd.mode === "staged" ? "Restart to update" : "Update"
+                    font.pixelSize: 12
+                    color: upd.mode === "staged" ? Theme.accent : Theme.text
+                    font.features: ({ "tnum": 1 })
+                }
+            }
+            MouseArea {
+                id: updMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (upd.mode === "downloading") Updates.cardHidden = !Updates.cardHidden;
+                    else { Ui.closeAll(); Ui.settingsPage = "system"; Ui.settingsOpen = true; }
+                }
+            }
+        }
+
         // Phase indicator: shows where the sun is and opens appearance settings.
         Rectangle {
             implicitWidth: phaseRow.implicitWidth + 16

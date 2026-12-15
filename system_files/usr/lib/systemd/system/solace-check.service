@@ -1,0 +1,9 @@
+[Unit]
+Description=Check for a new Solace snapshot (downloads nothing)
+ConditionPathExists=/run/ostree-booted
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/solace-update-check

@@ -37,11 +37,13 @@ PanelWindow {
                     notif: slot.modelData
                     compact: true
                     width: parent.width
-                    x: shown ? 0 : 40
+                    x: shown ? 0 : 60
                     opacity: shown ? 1 : 0
+                    scale: shown ? 1 : 0.96
+                    Behavior on scale { NumberAnimation { duration: Theme.motion(320); easing.type: Easing.OutBack } }
                     property bool shown: false
                     Component.onCompleted: shown = true
-                    Behavior on x { NumberAnimation { duration: Theme.motion(240); easing.type: Easing.OutCubic } }
+                    Behavior on x { NumberAnimation { duration: Theme.motion(380); easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
                     Behavior on opacity { NumberAnimation { duration: Theme.motion(200) } }
                     onCloseRequested: slot.modelData.dismiss()
                 }

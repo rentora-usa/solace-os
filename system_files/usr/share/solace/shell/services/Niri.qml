@@ -11,6 +11,13 @@ Singleton {
     property var workspaces: []   // sorted by output then idx
     property var windows: []
     property var focusedWindowId: null
+    property var mru: []          // window ids, most recently focused first
+    onFocusedWindowIdChanged: if (focusedWindowId !== null) mru = [focusedWindowId, ...mru.filter(i => i !== focusedWindowId)]
+    // Windows in most-recently-used order (for Alt+Tab).
+    readonly property var windowsByRecency: {
+        const rank = id => { const i = mru.indexOf(id); return i < 0 ? 1e6 : i; };
+        return windows.slice().sort((a, b) => rank(a.id) - rank(b.id));
+    }
 
     readonly property var focusedWorkspace: workspaces.find(w => w.is_focused) ?? null
     readonly property string focusedOutput: focusedWorkspace?.output ?? ""

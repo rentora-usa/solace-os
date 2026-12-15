@@ -59,6 +59,8 @@ LazyLoader {
             height: Math.min(740, win.height - 110)
             anchors.centerIn: parent
             anchors.verticalCenterOffset: shown ? 0 : 16
+            scale: shown ? 1 : 0.97
+            Behavior on scale { NumberAnimation { duration: Theme.motion(300); easing.type: Easing.OutCubic } }
             opacity: shown ? 1 : 0
             radius: Theme.rLg
             property bool shown: false
@@ -157,7 +159,13 @@ LazyLoader {
                         x: 32; y: 30
                         width: scroller.width - 64
                         source: Qt.resolvedUrl("settings/" + win.page.file + ".qml")
-                        onLoaded: scroller.contentY = 0
+                        onLoaded: { scroller.contentY = 0; pageIn.restart(); }
+                        transform: Translate { id: pageShift }
+                        ParallelAnimation {
+                            id: pageIn
+                            NumberAnimation { target: loader; property: "opacity"; from: 0; to: 1; duration: Theme.motion(200) }
+                            NumberAnimation { target: pageShift; property: "y"; from: 10; to: 0; duration: Theme.motion(280); easing.type: Easing.OutCubic }
+                        }
                     }
                 }
             }

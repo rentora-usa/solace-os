@@ -40,6 +40,17 @@ PACKAGES=(
 )
 dnf -y install --setopt=install_weak_deps=False "${PACKAGES[@]}"
 
+# Everyday apps and desktop tools. Names drift between Fedora releases, so these
+# may be skipped individually; the checks below report what landed.
+APPS=(gnome-calculator gnome-system-monitor papers showtime baobab gnome-disk-utility snapshot gnome-clocks)
+TOOLS=(cliphist wlsunset swappy libnotify)
+dnf -y install --setopt=install_weak_deps=False --skip-unavailable "${APPS[@]}" "${TOOLS[@]}"
+rpm -q papers >/dev/null || dnf -y install --setopt=install_weak_deps=False evince
+rpm -q showtime >/dev/null || dnf -y install --setopt=install_weak_deps=False totem
+for p in "${APPS[@]}" "${TOOLS[@]}"; do rpm -q "$p" >/dev/null 2>&1 && echo "app ok: $p" || echo "app MISSING: $p"; done
+# The shell depends on these tools; fail loudly if any is missing.
+for b in cliphist wlsunset notify-send wl-copy; do command -v "$b" >/dev/null || { echo "missing $b"; exit 1; }; done
+
 dnf -y copr disable yalter/niri
 
 # Quickshell uses private Qt APIs: refuse to ship an image where it was built
@@ -81,7 +92,7 @@ echo "SOLACE_CODENAME=${SOLACE_CODENAME}" >> /usr/lib/os-release
 # ---------------------------------------------------------------- session
 # Solace ships its own session entry; hide the bare niri one to avoid confusion.
 rm -f /usr/share/wayland-sessions/niri.desktop
-chmod 0755 /usr/bin/solace /usr/bin/solace-session /usr/bin/solace-terminal /usr/libexec/solace-autostage
+chmod 0755 /usr/bin/solace /usr/bin/solace-session /usr/bin/solace-terminal /usr/libexec/solace-*
 # Opening the terminal from the launcher or dock goes through solace-terminal too (VM-safe).
 sed -i "s|^Exec=kitty|Exec=solace-terminal|" /usr/share/applications/kitty.desktop
 grep -q "^Exec=solace-terminal" /usr/share/applications/kitty.desktop
@@ -105,7 +116,8 @@ dracut --no-hostonly --add ostree --kver "$KVER" --reproducible --zstd -f "/usr/
 # ---------------------------------------------------------------- services
 systemctl set-default graphical.target
 systemctl enable sddm.service NetworkManager.service bluetooth.service \
-                 power-profiles-daemon.service solace-stage.timer
+                 power-profiles-daemon.service solace-stage.timer \
+                 solace-check.timer solace-update-splash.service
 # Fedora's stock auto-updater applies AND reboots. Solace only stages; the user reboots.
 systemctl disable bootc-fetch-apply-updates.timer || true
 systemctl mask bootc-fetch-apply-updates.timer || true

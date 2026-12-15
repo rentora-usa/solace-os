@@ -12,6 +12,7 @@ Singleton {
     property bool controlOpen: false
     property bool settingsOpen: false
     property bool rollbackOpen: false
+    property bool clipboardOpen: false
     property bool locked: false
     property string settingsPage: "appearance"
 
@@ -23,6 +24,7 @@ Singleton {
         controlOpen = false;
         settingsOpen = false;
         rollbackOpen = false;
+        clipboardOpen = false;
     }
     function openOnly(which) {
         const was = root[which];
@@ -55,6 +57,10 @@ Singleton {
         target: "settings"
         function toggle(): void { root.openOnly("settingsOpen"); }
         function open(page: string): void { root.closeAll(); root.settingsPage = page || "appearance"; root.settingsOpen = true; }
+    }
+    IpcHandler {
+        target: "clipboard"
+        function toggle(): void { root.openOnly("clipboardOpen"); }
     }
     IpcHandler {
         target: "rollback"

@@ -105,11 +105,23 @@ PanelWindow {
                             GradientStop { position: 0; color: cell.focused ? Theme.alpha(Theme.accent, 0.28) : cell.hovered ? Theme.accentSoft : "transparent" }
                             GradientStop { position: 1; color: cell.hovered || cell.focused ? Theme.elev2 : "transparent" }
                         }
-                        transform: Translate { y: cell.hovered ? -4 : 0; Behavior on y { NumberAnimation { duration: Theme.motion(160); easing.type: Easing.OutCubic } } }
+                        transform: Translate { y: cell.hovered ? -6 : 0; Behavior on y { NumberAnimation { duration: Theme.motion(220); easing.type: Easing.OutBack; easing.overshoot: 1.6 } } }
+                        // gentle magnification under the pointer
+                        scale: cell.hovered ? 1.14 : 1
+                        Behavior on scale { NumberAnimation { duration: Theme.motion(220); easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
+                        // launch bounce
+                        property alias bounceAnim: bounce
+                        SequentialAnimation {
+                            id: bounce
+                            loops: 2
+                            NumberAnimation { target: bounceT; property: "y"; to: -14; duration: Theme.motion(220); easing.type: Easing.OutQuad }
+                            NumberAnimation { target: bounceT; property: "y"; to: 0; duration: Theme.motion(260); easing.type: Easing.OutBounce }
+                        }
 
                         IconImage {
                             anchors.centerIn: parent
                             implicitSize: 32
+                            transform: Translate { id: bounceT }
                             source: Quickshell.iconPath(cell.modelData.entry?.icon ?? cell.modelData.appId ?? "", "application-x-executable")
                             scale: cellMouse.pressed ? 0.9 : 1
                             Behavior on scale { NumberAnimation { duration: Theme.motion(100) } }
@@ -151,7 +163,7 @@ PanelWindow {
                         onClicked: m => {
                             const e = cell.modelData.entry;
                             if (m.button === Qt.MiddleButton || !cell.running) {
-                                if (e) e.execute();
+                                if (e) { e.execute(); tile.bounceAnim.restart(); }
                                 return;
                             }
                             // Cycle through this app's windows on repeated clicks.

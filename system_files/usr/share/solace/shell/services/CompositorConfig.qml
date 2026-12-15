@@ -59,6 +59,7 @@ Singleton {
         L.push("    }");
         flag(L, "    ", "focus-follows-mouse max-scroll-amount=\"0%\"", o.focusFollowsMouse);
         L.push("}");
+        if (o.reduceMotion) L.push("animations {\n    off\n}");
         L.push("layout {");
         L.push("    gaps " + Math.round(num(o.gaps, 0, 48, 14)));
         L.push("}");

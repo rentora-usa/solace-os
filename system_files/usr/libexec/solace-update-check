@@ -1,0 +1,32 @@
+#!/usr/bin/bash
+# Asks the registry whether a newer Solace snapshot exists (downloads nothing),
+# and records the answer in /run/solace/update.json for the desktop:
+#   { "state": "none" | "available" | "staged" | "error", "version": "...", "checked": <unix time> }
+# --local skips the registry and only re-reads what is already staged.
+set -uo pipefail
+R=/run/solace
+mkdir -p "$R"
+status() { bootc status --format=json 2>/dev/null; }
+write() {
+  printf '{"state":"%s","version":"%s","checked":%s}\n' "$1" "$2" "$(date +%s)" > "$R/update.json.tmp"
+  chmod 0644 "$R/update.json.tmp"
+  mv -f "$R/update.json.tmp" "$R/update.json"
+}
+
+if [ "${1:-}" != "--local" ]; then
+  if ! bootc upgrade --check --quiet >/dev/null 2>&1; then
+    write error ""
+    exit 1
+  fi
+fi
+s=$(status)
+staged=$(jq -r '.status.staged.image.version // empty' <<<"$s")
+cached=$(jq -r '.status.booted.cachedUpdate.version // empty' <<<"$s")
+booted=$(jq -r '.status.booted.image.version // empty' <<<"$s")
+if [ -n "$staged" ]; then
+  write staged "$staged"
+elif [ -n "$cached" ] && [ "$cached" != "$booted" ]; then
+  write available "$cached"
+else
+  write none ""
+fi

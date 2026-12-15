@@ -1,0 +1,7 @@
+#!/usr/bin/bash
+# Runs early in shutdown (before ostree finalizes a staged snapshot): if an
+# update is about to be installed, the boot splash says so.
+[ -e /run/ostree/staged-deployment ] || exit 0
+plymouth change-mode --updates 2>/dev/null || true
+plymouth display-message --text="Installing update · Don't turn off your computer" 2>/dev/null || true
+exit 0

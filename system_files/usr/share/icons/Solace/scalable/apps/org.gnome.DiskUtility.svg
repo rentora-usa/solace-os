@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Solace icon theme: Disks -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#27323d"/><stop offset="1" stop-color="#131920"/></linearGradient>
+    <linearGradient id="am" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3bb63"/><stop offset="1" stop-color="#dc8f3c"/></linearGradient>
+    <linearGradient id="tl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#66cdc8"/><stop offset="1" stop-color="#3a9894"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0" r="0.9"><stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#bg)"/>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#glow)"/>
+  <rect x="8.75" y="8.75" width="110.5" height="110.5" rx="27.25" fill="none" stroke="#ffffff" stroke-opacity="0.11" stroke-width="1.5"/>
+  <rect x="28" y="38" width="72" height="52" rx="12" fill="#edf0f2"/>
+  <rect x="28" y="70" width="72" height="20" rx="0" fill="#c6ced5"/>
+  <rect x="28" y="70" width="72" height="20" rx="12" fill="#c6ced5"/>
+  <circle cx="86" cy="80" r="4" fill="url(#tl)"/>
+  <path d="M38 80 H66" stroke="#9aa6b1" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="64" cy="54" r="10" fill="none" stroke="url(#am)" stroke-width="5"/>
+</svg>

@@ -1,0 +1,29 @@
+#!/usr/bin/bash
+# Stages the next Solace snapshot (never reboots). Run by solace-stage.service.
+# Progress goes to /run/solace/stage.jsonl as JSON lines (bootc's progress
+# protocol, plus our own Begin/Done lines), which the desktop shows live.
+set -uo pipefail
+R=/run/solace
+P=$R/stage.jsonl
+mkdir -p "$R"
+: > "$P"; chmod 0644 "$P"
+echo '{"type":"SolaceBegin"}' >> "$P"
+
+err=$(mktemp)
+# --progress-fd needs a pipe; process substitution provides one.
+bootc upgrade --quiet --progress-fd 3 3> >(cat >> "$P") 2> >(tee "$err" >&2)
+rc=$?
+if [ $rc -ne 0 ] && grep -qiE "unexpected argument|unrecognized|progress-fd" "$err"; then
+  bootc upgrade --quiet
+  rc=$?
+fi
+rm -f "$err"
+sleep 0.3   # let the progress pipe drain
+
+if [ $rc -eq 0 ]; then
+  echo '{"type":"SolaceDone","ok":true}' >> "$P"
+  /usr/libexec/solace-update-check --local || true
+else
+  echo "{\"type\":\"SolaceDone\",\"ok\":false,\"code\":$rc}" >> "$P"
+fi
+exit $rc

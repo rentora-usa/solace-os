@@ -30,6 +30,30 @@ ColumnLayout {
     }
 
     SettingGroup {
+        title: "Desktop"
+        SettingRow {
+            inGroup: true
+            icon: "folder_special"
+            title: "Files on the desktop"
+            sub: "Shows what's in your Desktop folder. Drag to arrange, right-click for more."
+            Toggle { checked: Settings.opts.desktopIcons; onToggled: v => Settings.opts.desktopIcons = v }
+        }
+        SettingRow {
+            inGroup: true
+            icon: "schedule"
+            title: "Clock widget"
+            Toggle { checked: Settings.opts.widgetClock; onToggled: v => Settings.opts.widgetClock = v }
+        }
+        SettingRow {
+            inGroup: true
+            icon: "music_note"
+            title: "Now playing widget"
+            sub: "Appears while music or video is playing."
+            Toggle { checked: Settings.opts.widgetMedia; onToggled: v => Settings.opts.widgetMedia = v }
+        }
+    }
+
+    SettingGroup {
         title: "Windows"
         SettingRow {
             inGroup: true
@@ -40,6 +64,24 @@ ColumnLayout {
                 value: Settings.opts.gaps
                 onPicked: v => Settings.opts.gaps = v
             }
+        }
+    }
+
+    SettingGroup {
+        title: "Clipboard"
+        SettingRow {
+            inGroup: true
+            icon: "content_paste"
+            title: "Clipboard history"
+            sub: "Super+V shows the last 200 things you copied. Stored only on this computer."
+            Toggle { checked: Settings.opts.clipboardHistory; onToggled: v => Settings.opts.clipboardHistory = v }
+        }
+        SettingRow {
+            inGroup: true
+            visible: Settings.opts.clipboardHistory
+            icon: "delete_sweep"
+            title: "Clear history"
+            SettingButton { text: "Clear"; onClicked: { Clipboard.clear(); Ui.toast("delete_sweep", "Clipboard history cleared"); } }
         }
     }
 
@@ -69,6 +111,10 @@ ColumnLayout {
                     ["Super+E", "Files"],
                     ["Super+,", "Settings"],
                     ["Super+N", "Notifications & controls"],
+                    ["Super+V", "Clipboard history"],
+                    ["Alt+Tab", "Switch windows"],
+                    ["Super+Shift+S", "Screenshot"],
+                    ["Super+Shift+V", "Float / tile window"],
                     ["Super+L", "Lock"],
                     ["Super+P", "Toggle day / night"],
                     ["Super+Q", "Close window"],

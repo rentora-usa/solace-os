@@ -42,7 +42,10 @@ P=/usr/share/icons/Papirus
 # Common names some apps and menus ask for, pointing at our icons.
 for pair in utilities-terminal:kitty system-file-manager:org.gnome.Nautilus \
             accessories-text-editor:org.gnome.TextEditor image-viewer:org.gnome.Loupe \
-            preferences-system:solace-settings preferences-desktop:solace-settings; do
+            preferences-system:solace-settings preferences-desktop:solace-settings \
+            org.gnome.Evince:org.gnome.Papers org.gnome.Totem:org.gnome.Showtime \
+            accessories-calculator:org.gnome.Calculator utilities-system-monitor:org.gnome.SystemMonitor \
+            camera-photo:org.gnome.Snapshot; do
   ln -sf "${pair#*:}.svg" "$T/scalable/apps/${pair%%:*}.svg"
 done
 dirs="scalable/apps"

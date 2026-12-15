@@ -47,10 +47,48 @@ ColumnLayout {
         }
     }
 
+    // Update waiting
+    Rectangle {
+        visible: Updates.state === "available" && !Updates.active && !Snapshots.staged
+        Layout.fillWidth: true
+        implicitHeight: availRow.implicitHeight + 24
+        radius: Theme.rMd
+        color: Theme.accentSoft
+        border.width: 1; border.color: Theme.alpha(Theme.accent, 0.4)
+        RowLayout {
+            id: availRow
+            anchors { fill: parent; margins: 12; leftMargin: 16 }
+            spacing: 12
+            Icon { name: "system_update_alt"; color: Theme.accent; size: 22 }
+            ColumnLayout {
+                Layout.fillWidth: true; spacing: 1
+                Label { text: "Solace " + (Updates.version || "update") + " is available"; font.weight: Font.DemiBold }
+                Label { text: "Downloads in the background. Restart whenever suits you."; dim: true; font.pixelSize: 12 }
+            }
+            SettingButton { text: "Download"; primary: true; enabled_: !Snapshots.busy; onClicked: Updates.start() }
+        }
+    }
+
+    // Live progress
+    ColumnLayout {
+        visible: Updates.active || Snapshots.running === "update"
+        Layout.fillWidth: true
+        spacing: 6
+        RowLayout {
+            Label { text: (Updates.phase || "Checking") + "…"; font.weight: Font.Medium }
+            Item { Layout.fillWidth: true }
+            Label {
+                role: "mono"; dim: true; font.pixelSize: 11
+                text: Updates.bytesTotal > 0 ? Updates.size(Updates.bytes) + " / " + Updates.size(Updates.bytesTotal) + "  ·  " + Math.round(Updates.fraction * 100) + "%" : ""
+            }
+        }
+        ProgressLine { Layout.fillWidth: true; value: Updates.fraction }
+    }
+
     RowLayout {
         Layout.fillWidth: true
         spacing: 8
-        SettingButton { text: Snapshots.busy ? "Working…" : "Check for updates"; primary: true; enabled_: !Snapshots.busy; onClicked: Snapshots.update() }
+        SettingButton { text: Snapshots.busy ? "Working…" : Updates.state === "available" ? "Download update" : "Check for updates"; primary: true; enabled_: !Snapshots.busy; onClicked: Snapshots.update() }
         SettingButton { text: "Roll back…"; enabled_: !!Snapshots.fallback && !Snapshots.busy; onClicked: { Ui.closeAll(); Ui.rollbackOpen = true; } }
         SettingButton { text: "Reboot to apply"; visible: !!Snapshots.staged; onClicked: Snapshots.reboot() }
     }
@@ -65,6 +103,7 @@ ColumnLayout {
             : Snapshots.lastError ? Snapshots.lastError
             : Snapshots.staged ? "Snapshot " + Snapshots.snapNo(Snapshots.staged) + " is ready. Reboot to switch to it."
             : Snapshots.lastAction === "update" ? "You're on the latest snapshot."
+            : Updates.checked > 0 ? "Last checked " + Qt.formatDateTime(new Date(Updates.checked * 1000), "MMM d, h:mm ap") + ". Solace checks every few hours."
             : ""
     }
 

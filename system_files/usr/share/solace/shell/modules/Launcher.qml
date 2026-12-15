@@ -16,6 +16,7 @@ LazyLoader {
 
     PanelWindow {
         id: win
+        readonly property real openedAt: Date.now()
         screen: Niri.focusedScreen()
         WlrLayershell.namespace: "solace-launcher"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -265,6 +266,20 @@ LazyLoader {
                         readonly property bool sel: win.selected === index
                         width: grid.cellWidth
                         height: grid.cellHeight
+                        // staggered entrance: each tile rises in a beat after the last
+                        opacity: 0
+                        transform: Translate { id: rise; y: 14 }
+                        Component.onCompleted: enter.start()
+                        ParallelAnimation {
+                            id: enter
+                            SequentialAnimation {
+                                PauseAnimation { duration: Date.now() - win.openedAt < 600 ? Theme.motion(Math.min(appCell.index, 17) * 18) : 0 }
+                                ParallelAnimation {
+                                    NumberAnimation { target: appCell; property: "opacity"; to: 1; duration: Theme.motion(220) }
+                                    NumberAnimation { target: rise; property: "y"; to: 0; duration: Theme.motion(320); easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+                                }
+                            }
+                        }
 
                         Rectangle {
                             anchors { fill: parent; margins: 4 }
@@ -283,6 +298,8 @@ LazyLoader {
                                 IconImage {
                                     Layout.alignment: Qt.AlignHCenter
                                     implicitSize: 40
+                                    scale: appMouse.pressed ? 0.88 : appCell.sel || appMouse.containsMouse ? 1.08 : 1
+                                    Behavior on scale { NumberAnimation { duration: Theme.motion(180); easing.type: Easing.OutBack } }
                                     source: Quickshell.iconPath(appCell.modelData.icon, "application-x-executable")
                                 }
                                 Label {

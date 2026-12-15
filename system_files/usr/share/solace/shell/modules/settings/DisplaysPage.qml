@@ -69,6 +69,33 @@ ColumnLayout {
         }
     }
 
+    SettingGroup {
+        title: "Night light"
+        SettingRow {
+            inGroup: true
+            icon: "nightlight"
+            title: "Night light"
+            sub: "Warmer colours from sunset to sunrise (" + NightLight.hhmm(Settings.opts.sunset) + " – " + NightLight.hhmm(Settings.opts.sunrise) + ", set in Appearance). Easier on the eyes at night."
+            Toggle { checked: Settings.opts.nightLight; onToggled: v => Settings.opts.nightLight = v }
+        }
+        RowLayout {
+            visible: Settings.opts.nightLight
+            Layout.fillWidth: true
+            Layout.margins: 14
+            Layout.leftMargin: 50
+            spacing: 12
+            Label { text: "Warmth"; Layout.preferredWidth: 90 }
+            SliderRow {
+                Layout.fillWidth: true
+                icon: "thermostat"
+                // 6000 K (barely) … 3000 K (very warm)
+                value: (6000 - Settings.opts.nightLightTemp) / 3000
+                onMoved: v => Settings.opts.nightLightTemp = Math.round((6000 - v * 3000) / 100) * 100
+            }
+            Label { Layout.preferredWidth: 56; horizontalAlignment: Text.AlignRight; role: "mono"; dim: true; text: Settings.opts.nightLightTemp + " K" }
+        }
+    }
+
     SettingRow {
         visible: Displays.outputs.length === 0
         icon: "desktop_windows"
