@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily home-folder backup while the backup drive is connected (Solace)
+
+[Timer]
+OnStartupSec=15min
+OnUnitActiveSec=1h
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

@@ -476,6 +476,11 @@ PanelWindow {
                     }
                 }
             }
+
+            DeskWeather { visible: Settings.opts.widgetWeather; Layout.alignment: Qt.AlignRight; Layout.preferredWidth: 340 }
+            Loader { active: Settings.opts.widgetStats; visible: active; Layout.alignment: Qt.AlignRight; Layout.preferredWidth: 340; sourceComponent: Component { DeskStats {} } }
+            DeskCalendar { visible: Settings.opts.widgetCalendar; Layout.alignment: Qt.AlignRight; Layout.preferredWidth: 340 }
+            DeskNotes { visible: Settings.opts.widgetNotes; Layout.alignment: Qt.AlignRight; Layout.preferredWidth: 340 }
         }
 
         ContextMenu { id: menu }

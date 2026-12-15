@@ -141,4 +141,37 @@ ColumnLayout {
         sub: "VPNs, static IP addresses, proxies and hidden networks"
         SettingButton { text: "Open"; icon: "open_in_new"; onClicked: { Quickshell.execDetached(["nm-connection-editor"]); Ui.settingsOpen = false; } }
     }
+
+    // Shared folders on other computers and NAS boxes (Windows shares, Samba, WebDAV, SFTP)
+    SettingGroup {
+        title: "Network drives"
+        SettingRow {
+            inGroup: true
+            icon: "lan"
+            title: "Browse the network"
+            sub: "Computers and drives sharing files on this network."
+            SettingButton { text: "Open"; icon: "open_in_new"; onClicked: { Quickshell.execDetached(["nautilus", "network:///"]); Ui.settingsOpen = false; } }
+        }
+        SettingRow {
+            inGroup: true
+            icon: "dns"
+            title: "Connect to a server"
+            sub: "For example smb://nas.local/photos or sftp://me@server. It opens in Files and asks for a password if it needs one."
+            RowLayout {
+                spacing: 6
+                TextBox { id: serverBox; implicitWidth: 230; placeholder: "smb://server/share"; onAccepted: connectBtn.clicked() }
+                SettingButton {
+                    id: connectBtn
+                    text: "Connect"
+                    enabled_: serverBox.text.trim().length > 3
+                    onClicked: {
+                        let a = serverBox.text.trim();
+                        if (!/^[a-z]+:\/\//.test(a)) a = "smb://" + a.replace(/^\\\\/, "").replace(/\\/g, "/");
+                        Quickshell.execDetached(["nautilus", a]);
+                        Ui.settingsOpen = false;
+                    }
+                }
+            }
+        }
+    }
 }

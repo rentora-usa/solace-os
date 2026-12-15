@@ -37,19 +37,36 @@ PACKAGES=(
   # Settings: default apps, keyboard layouts, icon cache, advanced network editor
   xdg-utils xkeyboard-config gtk-update-icon-cache nm-connection-editor
   librsvg2-tools
+  # Store backend (libflatpak from Python)
+  python3 python3-gobject flatpak-libs
+  # printing, scanning, network discovery
+  cups cups-filters cups-pk-helper system-config-printer avahi nss-mdns
+  sane-backends sane-backends-drivers-scanners simple-scan
+  # backup, file pickers
+  rsync zenity
 )
 dnf -y install --setopt=install_weak_deps=False "${PACKAGES[@]}"
 
 # Everyday apps and desktop tools. Names drift between Fedora releases, so these
 # may be skipped individually; the checks below report what landed.
 APPS=(gnome-calculator gnome-system-monitor papers showtime baobab gnome-disk-utility snapshot gnome-clocks)
-TOOLS=(cliphist wlsunset swappy libnotify)
+TOOLS=(cliphist wlsunset swappy libnotify kde-connect gamemode)
 dnf -y install --setopt=install_weak_deps=False --skip-unavailable "${APPS[@]}" "${TOOLS[@]}"
 rpm -q papers >/dev/null || dnf -y install --setopt=install_weak_deps=False evince
 rpm -q showtime >/dev/null || dnf -y install --setopt=install_weak_deps=False totem
 for p in "${APPS[@]}" "${TOOLS[@]}"; do rpm -q "$p" >/dev/null 2>&1 && echo "app ok: $p" || echo "app MISSING: $p"; done
 # The shell depends on these tools; fail loudly if any is missing.
 for b in cliphist wlsunset notify-send wl-copy; do command -v "$b" >/dev/null || { echo "missing $b"; exit 1; }; done
+# The Store talks to Flatpak through GObject introspection.
+python3 -c "import gi; gi.require_version('Flatpak', '1.0'); from gi.repository import Flatpak; print('store backend ok, arch', Flatpak.get_default_arch())"
+python3 -m py_compile /usr/libexec/solace-store && rm -rf /usr/libexec/__pycache__
+for b in lpstat rsync zenity; do command -v "$b" >/dev/null || { echo "missing $b"; exit 1; }; done
+
+# Game controllers (Steam Input, Steam Deck, VR) need udev access rules; Valve publishes them.
+curl -fsSL -o /usr/lib/udev/rules.d/60-steam-input.rules https://raw.githubusercontent.com/ValveSoftware/steam-devices/master/60-steam-input.rules || echo "warning: couldn't fetch steam input rules"
+curl -fsSL -o /usr/lib/udev/rules.d/60-steam-vr.rules https://raw.githubusercontent.com/ValveSoftware/steam-devices/master/60-steam-vr.rules || echo "warning: couldn't fetch steam vr rules"
+# KDE Connect (phone link) needs its ports open if a firewall is present.
+command -v firewall-offline-cmd >/dev/null && firewall-offline-cmd --add-service=kdeconnect || true
 
 dnf -y copr disable yalter/niri
 
@@ -116,8 +133,11 @@ dracut --no-hostonly --add ostree --kver "$KVER" --reproducible --zstd -f "/usr/
 # ---------------------------------------------------------------- services
 systemctl set-default graphical.target
 systemctl enable sddm.service NetworkManager.service bluetooth.service \
+                 power-profiles-daemon.service cups.socket avahi-daemon.service \
                  power-profiles-daemon.service solace-stage.timer \
                  solace-check.timer solace-update-splash.service
 # Fedora's stock auto-updater applies AND reboots. Solace only stages; the user reboots.
+# Per-user: daily backups (does nothing until a drive is chosen in Settings → Backup)
+systemctl --global enable solace-backup.timer
 systemctl disable bootc-fetch-apply-updates.timer || true
 systemctl mask bootc-fetch-apply-updates.timer || true

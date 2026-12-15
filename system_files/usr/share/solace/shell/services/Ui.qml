@@ -13,6 +13,10 @@ Singleton {
     property bool settingsOpen: false
     property bool rollbackOpen: false
     property bool clipboardOpen: false
+    property bool storeOpen: false
+    property string storeApp: ""      // app id shown in the Store's detail view
+    property string storeQuery: ""    // prefilled search when opened from the launcher
+    property string launcherQuery: ""  // prefilled launcher search (IPC: launcher search <text>)
     property bool locked: false
     property string settingsPage: "appearance"
 
@@ -25,6 +29,7 @@ Singleton {
         settingsOpen = false;
         rollbackOpen = false;
         clipboardOpen = false;
+        storeOpen = false;
     }
     function openOnly(which) {
         const was = root[which];
@@ -48,6 +53,7 @@ Singleton {
         function toggle(): void { root.openOnly("launcherOpen"); }
         function open(): void { root.closeAll(); root.launcherOpen = true; }
         function close(): void { root.launcherOpen = false; }
+        function search(text: string): void { root.launcherQuery = ""; root.launcherQuery = text; if (!root.launcherOpen) { root.closeAll(); root.launcherOpen = true; } }
     }
     IpcHandler {
         target: "control"
@@ -57,6 +63,16 @@ Singleton {
         target: "settings"
         function toggle(): void { root.openOnly("settingsOpen"); }
         function open(page: string): void { root.closeAll(); root.settingsPage = page || "appearance"; root.settingsOpen = true; }
+    }
+    IpcHandler {
+        target: "store"
+        function toggle(): void { root.storeApp = ""; root.openOnly("storeOpen"); }
+        function app(id: string): void { root.closeAll(); root.storeApp = id; root.storeOpen = true; }
+        function search(text: string): void { root.closeAll(); root.storeApp = ""; root.storeQuery = text; root.storeOpen = true; }
+    }
+    IpcHandler {
+        target: "wallpaper"
+        function set(path: string): void { if (path) Settings.opts.wallpaper = path; }
     }
     IpcHandler {
         target: "clipboard"

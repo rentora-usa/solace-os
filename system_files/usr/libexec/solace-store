@@ -1,0 +1,315 @@
+#!/usr/bin/python3
+"""Backend for the Solace Store (the shell's app store panel).
+
+  solace-store catalog [--refresh]   write the Flathub catalog to ~/.cache/solace/store/catalog.json
+  solace-store installed             JSON list of installed apps
+  solace-store updates               JSON list of apps with updates
+  solace-store install ID            \
+  solace-store remove ID              > JSON lines on stdout: progress, done, error
+  solace-store update [ID ...]       /
+
+Apps are installed system-wide from Flathub, like `solace install`; polkit lets
+local admin users do that without a password.
+"""
+import gzip
+import json
+import os
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+import gi
+
+gi.require_version("Flatpak", "1.0")
+from gi.repository import Flatpak, GLib  # noqa: E402
+
+REMOTE = "flathub"
+ARCH = Flatpak.get_default_arch()
+APPSTREAM = f"/var/lib/flatpak/appstream/{REMOTE}/{ARCH}/active"
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "solace", "store")
+MANIFEST = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "solace", "apps.list")
+XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
+
+
+def emit(**kw):
+    print(json.dumps(kw), flush=True)
+
+
+def inst():
+    return Flatpak.Installation.new_system(None)
+
+
+def plain(el):
+    """The untranslated text of an element (appstream repeats it per language)."""
+    return "".join(el.itertext()).strip() if el is not None else ""
+
+
+def untranslated(parent, tag):
+    for el in parent.findall(tag):
+        if XML_LANG not in el.attrib:
+            return el
+    return None
+
+
+def description(comp):
+    d = untranslated(comp, "description")
+    if d is None:
+        return ""
+    parts = []
+    for el in d:
+        if XML_LANG in el.attrib:
+            continue
+        if el.tag == "p":
+            parts.append(plain(el))
+        elif el.tag in ("ul", "ol"):
+            parts.extend("• " + plain(li) for li in el if li.tag == "li" and XML_LANG not in li.attrib)
+    text = "\n\n".join(p for p in parts if p)
+    return text[:2400]
+
+
+def screenshots(comp):
+    out = []
+    for shot in comp.iterfind("screenshots/screenshot"):
+        best, best_w = None, 0
+        for img in shot.findall("image"):
+            try:
+                w = int(img.get("width") or 0)
+            except ValueError:
+                w = 0
+            # a thumbnail around 750px wide looks sharp in the panel and loads fast
+            if img.get("type") == "thumbnail" and 600 <= w <= 1300 and (best is None or abs(w - 752) < abs(best_w - 752)):
+                best, best_w = img.text, w
+            elif best is None and img.get("type") == "source":
+                best = img.text
+        if best:
+            out.append(best.strip())
+        if len(out) >= 5:
+            break
+    return out
+
+
+def icon_path(comp):
+    for el in comp.findall("icon"):
+        if el.get("type") == "cached" and el.text:
+            for size in ("128x128", "64x64"):
+                p = os.path.join(APPSTREAM, "icons", size, el.text.strip())
+                if os.path.exists(p):
+                    return p
+    for el in comp.findall("icon"):
+        if el.get("type") == "remote" and el.text:
+            return el.text.strip()
+    return ""
+
+
+def parse_catalog():
+    path = os.path.join(APPSTREAM, "appstream.xml.gz")
+    if not os.path.exists(path):
+        path = os.path.join(APPSTREAM, "appstream.xml")
+    if not os.path.exists(path):
+        return None
+    opener = gzip.open if path.endswith(".gz") else open
+    apps = []
+    with opener(path, "rb") as fh:
+        for _, comp in ET.iterparse(fh, events=("end",)):
+            if comp.tag != "component":
+                continue
+            if comp.get("type") not in ("desktop-application", "desktop"):
+                comp.clear()
+                continue
+            app_id = (comp.findtext("id") or "").strip()
+            if app_id.endswith(".desktop"):
+                app_id = app_id[:-8]
+            name = plain(untranslated(comp, "name"))
+            if not app_id or not name:
+                comp.clear()
+                continue
+            dev = plain(untranslated(comp, "developer_name"))
+            if not dev:
+                d = comp.find("developer")
+                if d is not None:
+                    dev = plain(untranslated(d, "name"))
+            custom = {v.get("key"): (v.text or "") for v in comp.iterfind("custom/value")}
+            rel = comp.find("releases/release")
+            homepage = ""
+            for u in comp.findall("url"):
+                if u.get("type") == "homepage" and u.text:
+                    homepage = u.text.strip()
+                    break
+            apps.append({
+                "id": app_id,
+                "name": name,
+                "summary": plain(untranslated(comp, "summary")),
+                "developer": dev,
+                "description": description(comp),
+                "icon": icon_path(comp),
+                "categories": sorted({c.text.strip() for c in comp.iterfind("categories/category") if c.text}),
+                "keywords": " ".join(k.text.strip() for k in comp.iterfind("keywords/keyword") if k.text and XML_LANG not in k.attrib)[:300],
+                "screenshots": screenshots(comp),
+                "license": (comp.findtext("project_license") or "").strip(),
+                "homepage": homepage,
+                "version": rel.get("version", "") if rel is not None else "",
+                "verified": custom.get("flathub::verification::verified") == "true",
+            })
+            comp.clear()
+    apps.sort(key=lambda a: a["name"].lower())
+    return apps
+
+
+def cmd_catalog(args):
+    os.makedirs(CACHE, exist_ok=True)
+    out = os.path.join(CACHE, "catalog.json")
+    src = os.path.join(APPSTREAM, "appstream.xml.gz")
+    stale = not os.path.exists(src) or time.time() - os.path.getmtime(src) > 86400
+    if "--refresh" in args or stale:
+        try:
+            inst().update_appstream_sync(REMOTE, None, None)
+        except GLib.Error as e:
+            print(f"appstream refresh failed: {e.message}", file=sys.stderr)
+    if os.path.exists(out) and os.path.exists(src) and os.path.getmtime(out) > os.path.getmtime(src) and "--refresh" not in args:
+        print(out)
+        return 0
+    apps = parse_catalog()
+    if apps is None:
+        print("no Flathub catalog yet (offline?)", file=sys.stderr)
+        return 1
+    tmp = out + ".tmp"
+    with open(tmp, "w") as fh:
+        json.dump({"generated": int(time.time()), "apps": apps}, fh, separators=(",", ":"))
+    os.replace(tmp, out)
+    print(out)
+    return 0
+
+
+def describe(ref):
+    return {
+        "id": ref.get_name(),
+        "name": ref.get_appdata_name() or ref.get_name(),
+        "summary": ref.get_appdata_summary() or "",
+        "version": ref.get_appdata_version() or "",
+        "size": ref.get_installed_size(),
+        "origin": ref.get_origin(),
+    }
+
+
+def cmd_installed(_):
+    refs = inst().list_installed_refs_by_kind(Flatpak.RefKind.APP, None)
+    print(json.dumps(sorted((describe(r) for r in refs), key=lambda a: a["name"].lower())))
+    return 0
+
+
+def cmd_updates(_):
+    try:
+        refs = inst().list_installed_refs_for_update(None)
+    except GLib.Error as e:
+        print(f"update check failed: {e.message}", file=sys.stderr)
+        print("[]")
+        return 1
+    print(json.dumps([describe(r) for r in refs if r.get_kind() == Flatpak.RefKind.APP]))
+    return 0
+
+
+def manifest(app_id, add):
+    try:
+        os.makedirs(os.path.dirname(MANIFEST), exist_ok=True)
+        lines = []
+        if os.path.exists(MANIFEST):
+            with open(MANIFEST) as fh:
+                lines = [l.rstrip("\n") for l in fh]
+        lines = [l for l in lines if l != app_id]
+        if add:
+            lines.append(app_id)
+        with open(MANIFEST, "w") as fh:
+            fh.write("".join(l + "\n" for l in lines if l))
+    except OSError:
+        pass
+
+
+def run_transaction(kind, ids):
+    installation = inst()
+    t = Flatpak.Transaction.new_for_installation(installation, None)
+    t.add_default_dependency_sources()
+    t.set_no_interaction(True)
+    t.set_disable_related(False)
+    app = ids[0] if len(ids) == 1 else ""
+    state = {"ops": 0, "done": 0, "error": ""}
+
+    def on_new_op(_t, op, progress):
+        state["ops"] = max(state["ops"], len(_t.get_operations()))
+        progress.set_update_frequency(250)
+        label = {
+            Flatpak.TransactionOperationType.INSTALL: "Installing",
+            Flatpak.TransactionOperationType.UPDATE: "Updating",
+            Flatpak.TransactionOperationType.UNINSTALL: "Removing",
+        }.get(op.get_operation_type(), "Working on")
+
+        def changed(p):
+            frac = (state["done"] + p.get_progress() / 100.0) / max(1, state["ops"])
+            emit(type="progress", app=app, fraction=round(frac, 4), status=f"{label} {op.get_ref().split('/')[1]}",
+                 bytes=p.get_bytes_transferred())
+        progress.connect("changed", changed)
+        changed(progress)
+
+    def on_done(_t, _op, _commit, _result):
+        state["done"] += 1
+
+    def on_error(_t, op, err, _details):
+        state["error"] = err.message
+        return False  # stop the transaction
+
+    t.connect("new-operation", on_new_op)
+    t.connect("operation-done", on_done)
+    t.connect("operation-error", on_error)
+
+    try:
+        if kind == "install":
+            for i in ids:
+                t.add_install(REMOTE, f"app/{i}/{ARCH}/stable", None)
+        elif kind == "remove":
+            for i in ids:
+                ref = installation.get_installed_ref(Flatpak.RefKind.APP, i, None, None, None)
+                t.add_uninstall(ref.format_ref())
+        elif kind == "update":
+            refs = ids or [r.get_name() for r in installation.list_installed_refs_for_update(None)
+                           if r.get_kind() == Flatpak.RefKind.APP]
+            for i in refs:
+                ref = installation.get_installed_ref(Flatpak.RefKind.APP, i, None, None, None)
+                t.add_update(ref.format_ref(), None, None)
+            if not refs:
+                emit(type="done", app=app, ok=True)
+                return 0
+        emit(type="progress", app=app, fraction=0, status="Preparing…", bytes=0)
+        t.run(None)
+    except GLib.Error as e:
+        emit(type="done", app=app, ok=False, error=state["error"] or e.message)
+        return 1
+    for i in ids:
+        if kind == "install":
+            manifest(i, True)
+        elif kind == "remove":
+            manifest(i, False)
+    emit(type="done", app=app, ok=True)
+    return 0
+
+
+def main(argv):
+    if not argv:
+        print(__doc__)
+        return 2
+    cmd, args = argv[0], argv[1:]
+    if cmd == "catalog":
+        return cmd_catalog(args)
+    if cmd == "installed":
+        return cmd_installed(args)
+    if cmd == "updates":
+        return cmd_updates(args)
+    if cmd in ("install", "remove", "update"):
+        if cmd != "update" and not args:
+            print(f"usage: solace-store {cmd} APP_ID", file=sys.stderr)
+            return 2
+        return run_transaction(cmd, args)
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

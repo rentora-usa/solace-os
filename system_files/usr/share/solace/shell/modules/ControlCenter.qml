@@ -156,7 +156,16 @@ LazyLoader {
                         onActivated: Idle.caffeine = !Idle.caffeine
                     }
                     Tile {
+                        icon: "sports_esports"
+                        title: "Game mode"
+                        moreVisible: false
+                        sub: GameMode.on ? "Full speed, quiet" : "Off"
+                        on: GameMode.on
+                        onActivated: GameMode.toggle()
+                    }
+                    Tile {
                         icon: Theme.isDay ? "light_mode" : "dark_mode"
+                        Layout.columnSpan: 2
                         title: "Phase · " + Theme.phaseName
                         sub: Settings.opts.phaseAware ? "Following the sun" : "Locked"
                         on: Settings.opts.phaseAware

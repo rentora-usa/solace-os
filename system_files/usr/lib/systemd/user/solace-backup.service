@@ -1,0 +1,8 @@
+[Unit]
+Description=Back up the home folder to the chosen drive (Solace)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/solace-backup auto
+Nice=10
+IOSchedulingClass=idle

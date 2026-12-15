@@ -102,6 +102,94 @@ ColumnLayout {
         title: "Reading displays…"
     }
 
+    // Arrangement: drag screens to match how they sit on your desk.
+    SettingGroup {
+        id: arrangeGroup
+        visible: Displays.outputs.length > 1
+        title: "Arrangement"
+        Item {
+            id: board
+            Layout.fillWidth: true
+            Layout.margins: 14
+            implicitHeight: 220
+            // fit every screen into the board, with room to drag
+            readonly property var bounds: {
+                const o = Displays.outputs;
+                if (!o.length) return { x: 0, y: 0, w: 1, h: 1 };
+                const x0 = Math.min(...o.map(s => s.x)), y0 = Math.min(...o.map(s => s.y));
+                const x1 = Math.max(...o.map(s => s.x + s.w)), y1 = Math.max(...o.map(s => s.y + s.h));
+                return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+            }
+            readonly property real k: Math.min((width - 40) / bounds.w, (height - 30) / bounds.h) * 0.8
+            readonly property real ox: (width - bounds.w * k) / 2
+            readonly property real oy: (height - bounds.h * k) / 2
+
+            // Place a dropped screen flush against the nearest edge of another one.
+            function snap(name, x, y) {
+                const me = Displays.outputs.find(s => s.name === name);
+                let best = null;
+                for (const o of Displays.outputs) {
+                    if (o.name === name) continue;
+                    const clampY = Math.max(o.y - me.h + 1, Math.min(y, o.y + o.h - 1));
+                    const clampX = Math.max(o.x - me.w + 1, Math.min(x, o.x + o.w - 1));
+                    for (const c of [{ x: o.x + o.w, y: clampY }, { x: o.x - me.w, y: clampY }, { x: clampX, y: o.y + o.h }, { x: clampX, y: o.y - me.h }]) {
+                        // line up edges when close
+                        if (Math.abs(c.y - o.y) < 120) c.y = o.y;
+                        if (Math.abs(c.x - o.x) < 120) c.x = o.x;
+                        const d = Math.hypot(c.x - x, c.y - y);
+                        if (!best || d < best.d) best = { x: c.x, y: c.y, d };
+                    }
+                }
+                const rects = Displays.outputs.map(s => s.name === name ? { name, x: best ? best.x : x, y: best ? best.y : y } : { name: s.name, x: s.x, y: s.y });
+                Displays.arrange(rects);
+            }
+
+            Repeater {
+                model: Displays.outputs
+                Rectangle {
+                    id: scr
+                    required property var modelData
+                    required property int index
+                    x: board.ox + (modelData.x - board.bounds.x) * board.k
+                    y: board.oy + (modelData.y - board.bounds.y) * board.k
+                    width: modelData.w * board.k
+                    height: modelData.h * board.k
+                    radius: 6
+                    color: drag.active ? Theme.accentSoft : Theme.elev
+                    border.width: drag.active ? 2 : 1
+                    border.color: drag.active ? Theme.accent : Theme.border
+                    z: drag.active ? 2 : 1
+                    Behavior on x { enabled: !drag.active; NumberAnimation { duration: Theme.motion(260); easing.type: Easing.OutCubic } }
+                    Behavior on y { enabled: !drag.active; NumberAnimation { duration: Theme.motion(260); easing.type: Easing.OutCubic } }
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: 2
+                        Label { anchors.horizontalCenter: parent.horizontalCenter; text: scr.index + 1; role: "display"; font.pixelSize: 22; color: Theme.accent }
+                        Label { anchors.horizontalCenter: parent.horizontalCenter; text: scr.modelData.label; font.pixelSize: 11; width: scr.width - 12; horizontalAlignment: Text.AlignHCenter }
+                        Label { anchors.horizontalCenter: parent.horizontalCenter; text: scr.modelData.name; role: "mono"; dim: true; font.pixelSize: 9 }
+                    }
+                    DragHandler {
+                        id: drag
+                        cursorShape: Qt.ClosedHandCursor
+                        onActiveChanged: {
+                            if (active) return;
+                            board.snap(scr.modelData.name, (scr.x - board.ox) / board.k + board.bounds.x, (scr.y - board.oy) / board.k + board.bounds.y);
+                            // dragging replaced the position bindings; follow niri again
+                            scr.x = Qt.binding(() => board.ox + (scr.modelData.x - board.bounds.x) * board.k);
+                            scr.y = Qt.binding(() => board.oy + (scr.modelData.y - board.bounds.y) * board.k);
+                        }
+                    }
+                }
+            }
+        }
+        SettingRow {
+            inGroup: true
+            icon: "drag_pan"
+            title: "Drag screens to match your desk"
+            sub: "The pointer moves between screens across the edges that touch here."
+        }
+    }
+
     Repeater {
         model: Displays.outputs
         SettingGroup {

@@ -70,6 +70,23 @@ Singleton {
             property var desktopPositions: ({})
             property bool widgetClock: true
             property bool widgetMedia: true
+            property bool widgetWeather: false
+            property bool widgetStats: false
+            property bool widgetCalendar: false
+            property bool widgetNotes: false
+            property string weatherPlace: ""     // shown name, e.g. "Denver, Colorado"
+            property real weatherLat: 0
+            property real weatherLon: 0
+            property bool weatherFahrenheit: false
+            // Workspaces
+            property bool hotCorner: true         // top-left corner opens the overview
+            // Backup (rsync snapshots of the home folder to a drive)
+            property string backupDest: ""       // mount point of the backup drive
+            property bool backupAuto: true        // back up daily while the drive is connected
+            // Phone link (KDE Connect)
+            property bool phoneLink: false
+            // Game mode: performance power profile, no notifications, no idle lock
+            property bool gameMode: false
             // Tools
             property bool clipboardHistory: true
             property bool nightLight: false
@@ -78,7 +95,8 @@ Singleton {
             property bool sandboxApps: true
             property bool autoStage: true
             // Dock
-            property list<string> pinned: ["org.mozilla.firefox", "org.gnome.Nautilus", "kitty", "org.gnome.TextEditor", "solace-settings"]
+            property list<string> pinned: ["org.mozilla.firefox", "org.gnome.Nautilus", "kitty", "org.gnome.TextEditor", "solace-store", "solace-settings"]
+            property bool storePinned: false       // one-time: add the Store to docks saved before it existed
         }
     }
 }

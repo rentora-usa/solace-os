@@ -26,9 +26,11 @@ mkdir -p ~/.config/solace
 cat > ~/.config/solace/settings.json <<'JSON'
 { "keyboardLayouts": "us,de(nodeadkeys)", "keyboardOptions": "grp:alt_shift_toggle",
   "mouseAccel": false, "mouseNatural": true, "touchpadTap": false, "touchpadDwt": false,
-  "focusFollowsMouse": false, "gaps": 14, "clock24": true,
+  "focusFollowsMouse": false, "gaps": 14, "clock24": true, "hotCorner": false,
+  "widgetWeather": true, "widgetStats": true, "widgetNotes": true, "widgetCalendar": false,
+  "weatherPlace": "Denver, United States", "weatherLat": 39.7392, "weatherLon": -104.9847, "weatherFahrenheit": true,
   "lastSeenBuild": "BUILD_PLACEHOLDER",
-  "outputs": { "winit": { "scale": 1 }, "DP-9": { "mode": "2560x1440@143.973", "scale": 1.25 } } }
+  "outputs": { "winit": { "scale": 1 }, "DP-9": { "mode": "2560x1440@143.973", "scale": 1.25, "x": 1920, "y": 0 } } }
 JSON
 sed -i "s/BUILD_PLACEHOLDER/$(. /usr/lib/os-release; echo "${SOLACE_BUILD:-}")/" ~/.config/solace/settings.json
 
@@ -38,6 +40,7 @@ printf "Groceries\n- coffee\n" > ~/Desktop/notes.txt
 cp /usr/share/solace/wallpapers/day-1920x1080.png ~/Desktop/"Aurora day.png"
 : > ~/Desktop/report.pdf
 cp /usr/share/applications/org.mozilla.firefox.desktop ~/Desktop/ 2>/dev/null
+printf "Ship Solace 15\n- App Store\n- backups\n" > ~/.config/solace/notes.txt
 
 # First login: solace-session seeds the defaults; niri must accept them.
 cp /usr/share/solace/niri/settings-default.kdl ~/.config/solace/niri.kdl
@@ -86,6 +89,16 @@ mkdir -p ~/Pictures/Screenshots; sleep 2
 cp /usr/share/solace/wallpapers/night-1920x1080.png ~/Pictures/Screenshots/"Solace test.png"
 shot 35-screenshot-toast 3
 
+# App Store: discover, an app page, search (needs the Flathub catalog fetched in run.sh)
+"${QS[@]}" store toggle; shot 36-store-discover 8
+"${QS[@]}" store app org.gimp.GIMP; shot 37-store-app 6
+"${QS[@]}" store search photo; shot 38-store-search 3
+"${QS[@]}" store toggle
+# Launcher: the catalog lets it suggest apps to install
+"${QS[@]}" launcher search "12*7"; shot 39-launcher-math 2
+"${QS[@]}" launcher search "gimp"; shot 40-launcher-store 2
+"${QS[@]}" launcher close
+
 # What's new
 "${QS[@]}" whatsnew open; shot 34-whatsnew 3
 "${QS[@]}" whatsnew close
@@ -95,7 +108,7 @@ shot 35-screenshot-toast 3
 "${QS[@]}" control toggle; shot 03-control-center
 "${QS[@]}" control toggle
 n=10
-for p in network bluetooth sound displays input power appearance desktop apps datetime system about; do
+for p in network bluetooth sound displays input printers phone power appearance desktop apps datetime system backup about; do
   "${QS[@]}" settings open "$p"; shot "s$n-settings-$p" 3; n=$((n + 1))
 done
 "${QS[@]}" settings toggle

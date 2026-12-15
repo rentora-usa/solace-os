@@ -29,6 +29,8 @@ LazyLoader {
                 { id: "sound", icon: "volume_up", label: "Sound", file: "SoundPage" },
                 { id: "displays", icon: "desktop_windows", label: "Displays", file: "DisplaysPage" },
                 { id: "input", icon: "keyboard", label: "Keyboard & mouse", file: "InputPage" },
+                { id: "printers", icon: "print", label: "Printers", file: "PrintersPage" },
+                { id: "phone", icon: "smartphone", label: "Phone", file: "PhonePage" },
                 { id: "power", icon: "battery_charging_full", label: "Power", file: "PowerPage" }
             ] },
             { title: "Personal", pages: [
@@ -39,6 +41,7 @@ LazyLoader {
             { title: "System", pages: [
                 { id: "datetime", icon: "schedule", label: "Date & time", file: "DateTimePage" },
                 { id: "system", icon: "deployed_code_history", label: "Updates & snapshots", file: "SystemPage" },
+                { id: "backup", icon: "backup", label: "Backup", file: "BackupPage" },
                 { id: "about", icon: "info", label: "About", file: "AboutPage" }
             ] }
         ]

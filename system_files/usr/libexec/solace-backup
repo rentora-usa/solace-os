@@ -1,0 +1,123 @@
+#!/usr/bin/bash
+# Backups of the home folder to an external drive, as dated snapshots.
+# Each snapshot is a plain folder you can browse in Files; unchanged files are
+# shared between snapshots (hard links) so each new one only costs what changed.
+#
+#   solace-backup drives          JSON: writable external drives
+#   solace-backup run DEST        back up now; JSON lines on stdout (progress, done)
+#   solace-backup list DEST       JSON: snapshots on DEST, newest first
+#   solace-backup auto            what the daily timer runs: back up if due and the drive is there
+set -uo pipefail
+
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/solace"
+STATE="$STATE_DIR/backup.json"
+SETTINGS="${XDG_CONFIG_HOME:-$HOME/.config}/solace/settings.json"
+KEEP=14
+NAME="$(hostname -s 2>/dev/null || echo solace)-$USER"
+
+json_str() { jq -Rn --arg s "$1" '$s'; }
+emit() { printf '%s\n' "$1"; }
+
+base_of() { printf '%s/Solace Backups/%s' "$1" "$NAME"; }
+
+cmd_drives() {
+  # External drives the user mounted (Files mounts them under /run/media/$USER)
+  findmnt -J -b -o TARGET,SOURCE,FSTYPE,SIZE,AVAIL,LABEL 2>/dev/null | jq -c --arg u "$USER" '
+    [.filesystems[]? | recurse(.children[]?) |
+     select((.target | startswith("/run/media/" + $u + "/")) or (.target | startswith("/media/"))) |
+     { path: .target, label: (.label // (.target | split("/") | last)), fstype: .fstype, size: (.size // 0), avail: (.avail // 0) }]'
+}
+
+cmd_list() {
+  local base; base=$(base_of "$1")
+  [ -d "$base" ] || { echo "[]"; return; }
+  find "$base" -mindepth 1 -maxdepth 1 -type d -name '20*' ! -name '*.partial' -printf '%f\n' 2>/dev/null | sort -r |
+    jq -Rnc --arg b "$base" '[inputs | select(length > 0) | { name: ., path: ($b + "/" + .) }]'
+}
+
+write_state() {  # ok dest message
+  mkdir -p "$STATE_DIR"
+  jq -n --argjson ok "$1" --arg dest "$2" --arg msg "$3" --arg at "$(date -Iseconds)" \
+    '{ ok: $ok, dest: $dest, message: $msg, at: $at }' > "$STATE.tmp" && mv "$STATE.tmp" "$STATE"
+}
+
+cmd_run() {
+  local dest="${1:-}"
+  [ -n "$dest" ] && [ -d "$dest" ] && [ -w "$dest" ] || {
+    emit '{"type":"done","ok":false,"error":"The backup drive isn'"'"'t connected or can'"'"'t be written to."}'; return 1; }
+
+  local base ts work fstype opts=() link=()
+  base=$(base_of "$dest")
+  ts=$(date +%Y-%m-%d_%H%M%S)
+  work="$base/$ts.partial"
+  mkdir -p "$STATE_DIR"
+  rm -rf "$base"/*.partial 2>/dev/null
+  mkdir -p "$work" || { emit '{"type":"done","ok":false,"error":"Couldn'"'"'t create the backup folder."}'; return 1; }
+
+  fstype=$(findmnt -no FSTYPE --target "$dest" 2>/dev/null)
+  case "$fstype" in
+    vfat|exfat|msdos)
+      # No links, owners or permissions on these: plain copies of changed files.
+      opts=(-rt --modify-window=2) ;;
+    *)
+      opts=(-aHX)
+      local prev; prev=$(find "$base" -mindepth 1 -maxdepth 1 -type d -name '20*' ! -name '*.partial' -printf '%f\n' | sort | tail -n1)
+      [ -n "$prev" ] && link=(--link-dest="$base/$prev") ;;
+  esac
+
+  emit '{"type":"progress","fraction":0,"text":"Looking for changes…"}'
+  local rc
+  rsync "${opts[@]}" "${link[@]}" --delete --info=progress2 --no-inc-recursive --outbuf=L \
+    --exclude='/.cache/' --exclude='/.local/share/Trash/' --exclude='/.local/share/containers/' \
+    --exclude='/.local/share/flatpak/' --exclude='/.var/app/*/cache/' \
+    --exclude='/.local/share/Steam/steamapps/' --exclude='/.var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/' \
+    --exclude='/.thumbnails/' --exclude='*.tmp' --exclude='/.local/state/solace/' \
+    "$HOME/" "$work/" 2>"$STATE_DIR/rsync.err" | tr '\r' '\n' | while read -r line; do
+      # "  1,234,567  45%  10.00MB/s  0:01:23 (xfr#12, to-chk=34/567)"
+      if [[ "$line" =~ ^[[:space:]]*([0-9,]+)[[:space:]]+([0-9]+)%[[:space:]]+([^[:space:]]+) ]]; then
+        printf '{"type":"progress","fraction":%s,"text":%s}\n' \
+          "$(awk -v p="${BASH_REMATCH[2]}" 'BEGIN{printf "%.2f", p/100}')" \
+          "$(json_str "${BASH_REMATCH[2]}% · ${BASH_REMATCH[3]}")"
+      fi
+    done
+  rc=${PIPESTATUS[0]}
+  # 24 = some files vanished while copying (normal for a live home folder)
+  if [ "$rc" -ne 0 ] && [ "$rc" -ne 24 ]; then
+    local err; err=$(tail -n 3 "$STATE_DIR/rsync.err" 2>/dev/null | tr '\n' ' ')
+    write_state false "$dest" "rsync failed ($rc): $err"
+    printf '{"type":"done","ok":false,"error":%s}\n' "$(json_str "The backup didn't finish. $err")"
+    return 1
+  fi
+  mv "$work" "$base/$ts"
+  # keep the newest $KEEP snapshots
+  find "$base" -mindepth 1 -maxdepth 1 -type d -name '20*' ! -name '*.partial' -printf '%f\n' | sort -r | tail -n +$((KEEP + 1)) |
+    while read -r old; do rm -rf "${base:?}/$old"; done
+  write_state true "$dest" "Backed up to $(basename "$dest")"
+  printf '{"type":"done","ok":true,"snapshot":%s}\n' "$(json_str "$base/$ts")"
+}
+
+cmd_auto() {
+  [ -f "$SETTINGS" ] || exit 0
+  local dest auto last
+  dest=$(jq -r '.backupDest // ""' "$SETTINGS")
+  auto=$(jq -r 'if .backupAuto == false then "false" else "true" end' "$SETTINGS")
+  [ "$auto" = "true" ] && [ -n "$dest" ] && [ -d "$dest" ] && [ -w "$dest" ] || exit 0
+  # once a day is enough
+  if [ -f "$STATE" ] && [ "$(jq -r .ok "$STATE")" = "true" ]; then
+    last=$(date -d "$(jq -r .at "$STATE")" +%s 2>/dev/null || echo 0)
+    [ $(( $(date +%s) - last )) -lt 72000 ] && exit 0
+  fi
+  if cmd_run "$dest" | tail -n1 | jq -e .ok >/dev/null; then
+    notify-send -a "Backup" -i drive-harddisk "Backup finished" "Your files are safe on $(basename "$dest")." || true
+  else
+    notify-send -a "Backup" -i dialog-warning "Backup didn't finish" "Open Settings → Backup to see why." || true
+  fi
+}
+
+case "${1:-}" in
+  drives) cmd_drives ;;
+  list)   cmd_list "${2:-}" ;;
+  run)    cmd_run "${2:-}" ;;
+  auto)   cmd_auto ;;
+  *) sed -n '2,10p' "$0"; exit 2 ;;
+esac

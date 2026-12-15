@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Store
+GenericName=Solace Store
+Comment=Find, install and update apps
+Exec=qs -p /usr/share/solace/shell ipc call store toggle
+Icon=solace-store
+Type=Application
+Categories=System;PackageManager;
+Keywords=app;apps;install;software;store;flathub;flatpak;update;download;

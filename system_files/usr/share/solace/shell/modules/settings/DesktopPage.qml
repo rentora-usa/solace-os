@@ -51,6 +51,72 @@ ColumnLayout {
             sub: "Appears while music or video is playing."
             Toggle { checked: Settings.opts.widgetMedia; onToggled: v => Settings.opts.widgetMedia = v }
         }
+        SettingRow {
+            inGroup: true
+            icon: "partly_cloudy_day"
+            title: "Weather widget"
+            sub: Settings.opts.weatherPlace ? "For " + Settings.opts.weatherPlace : "Choose your town below"
+            Toggle { checked: Settings.opts.widgetWeather; onToggled: v => Settings.opts.widgetWeather = v }
+        }
+        SettingRow {
+            inGroup: true
+            icon: "monitoring"
+            title: "System stats widget"
+            sub: "Processor, memory and disk at a glance."
+            Toggle { checked: Settings.opts.widgetStats; onToggled: v => Settings.opts.widgetStats = v }
+        }
+        SettingRow {
+            inGroup: true
+            icon: "calendar_month"
+            title: "Calendar widget"
+            Toggle { checked: Settings.opts.widgetCalendar; onToggled: v => Settings.opts.widgetCalendar = v }
+        }
+        SettingRow {
+            inGroup: true
+            icon: "sticky_note_2"
+            title: "Sticky note"
+            sub: "Click it on the desktop and type. It saves by itself."
+            Toggle { checked: Settings.opts.widgetNotes; onToggled: v => Settings.opts.widgetNotes = v }
+        }
+    }
+
+    SettingGroup {
+        title: "Weather"
+        visible: Settings.opts.widgetWeather
+        SettingRow {
+            inGroup: true
+            icon: "location_on"
+            title: "Town or city"
+            sub: Settings.opts.weatherPlace || "Not set"
+            TextBox {
+                id: placeBox
+                implicitWidth: 240
+                icon: "search"
+                placeholder: "Search for a place"
+                onTextChanged: placeSearch.restart()
+                Timer { id: placeSearch; interval: 450; onTriggered: Weather.search(placeBox.text) }
+            }
+        }
+        Repeater {
+            model: Weather.searchResults
+            SettingRow {
+                required property var modelData
+                inGroup: true
+                icon: "pin_drop"
+                title: modelData.label
+                SettingButton { text: "Use"; onClicked: { Weather.choose(modelData); placeBox.text = ""; } }
+            }
+        }
+        SettingRow {
+            inGroup: true
+            icon: "thermostat"
+            title: "Temperature"
+            Segmented {
+                model: [{ value: false, label: "°C" }, { value: true, label: "°F" }]
+                value: Settings.opts.weatherFahrenheit
+                onPicked: v => Settings.opts.weatherFahrenheit = v
+            }
+        }
     }
 
     SettingGroup {
@@ -64,6 +130,23 @@ ColumnLayout {
                 value: Settings.opts.gaps
                 onPicked: v => Settings.opts.gaps = v
             }
+        }
+    }
+
+    SettingGroup {
+        title: "Workspaces"
+        SettingRow {
+            inGroup: true
+            icon: "select_all"
+            title: "Hot corner"
+            sub: "Push the pointer into the top-left corner to see every window and workspace."
+            Toggle { checked: Settings.opts.hotCorner; onToggled: v => Settings.opts.hotCorner = v }
+        }
+        SettingRow {
+            inGroup: true
+            icon: "view_carousel"
+            title: "Getting around"
+            sub: "Super+Tab shows the overview. Drag windows between workspaces there. Super+scroll or Super+1…9 switches; hover the bar's workspace dots to see what's on each."
         }
     }
 
@@ -113,6 +196,7 @@ ColumnLayout {
                     ["Super+N", "Notifications & controls"],
                     ["Super+V", "Clipboard history"],
                     ["Alt+Tab", "Switch windows"],
+                    ["Super+Space, then type", "Find apps, settings, files; do maths and conversions"],
                     ["Super+Shift+S", "Screenshot"],
                     ["Super+Shift+V", "Float / tile window"],
                     ["Super+L", "Lock"],

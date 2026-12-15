@@ -216,7 +216,15 @@ ColumnLayout {
             inGroup: true
             icon: "photo_library"
             title: "Use your own pictures"
-            sub: "Put images in ~/Pictures and they appear here."
+            sub: "Pick any image, or put pictures in ~/Pictures and they appear above."
+            SettingButton {
+                text: "Choose…"; icon: "image"
+                // The picker is a normal window, so step out of Settings while it's open.
+                onClicked: {
+                    Ui.settingsOpen = false;
+                    Quickshell.execDetached(["sh", "-c", "p=$(zenity --file-selection --title='Choose a wallpaper' --file-filter='Images | *.png *.jpg *.jpeg *.webp *.PNG *.JPG *.JPEG') && qs -p /usr/share/solace/shell ipc call wallpaper set \"$p\"; qs -p /usr/share/solace/shell ipc call settings open appearance"]);
+                }
+            }
         }
     }
 }

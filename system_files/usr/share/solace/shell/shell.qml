@@ -10,7 +10,7 @@ import qs.services
 // overlay surfaces open on whichever screen has focus.
 ShellRoot {
     // Background services with no UI of their own: referencing them here creates them.
-    readonly property bool servicesUp: CompositorConfig.ready && Idle.ready && NightLight.ready && Clipboard.ready && Updates.ready
+    readonly property bool servicesUp: CompositorConfig.ready && Idle.ready && NightLight.ready && Clipboard.ready && Updates.ready && Store.ready && Phone.ready && GameMode.ready
 
     Variants {
         model: Quickshell.screens
@@ -33,6 +33,7 @@ ShellRoot {
     Launcher {}
     ControlCenter {}
     SettingsPanel {}
+    StorePanel {}
     RollbackDialog {}
     Osd {}
     UpdateCard {}

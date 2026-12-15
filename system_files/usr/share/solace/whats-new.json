@@ -1,14 +1,14 @@
 {
-  "title": "A desktop that does more",
-  "intro": "This snapshot adds a desktop, new everyday tools and apps, and smoother motion everywhere.",
+  "title": "Everything you need, built in",
+  "intro": "This snapshot adds an app store, backups, phone link and printing, and polishes the everyday things.",
   "items": [
-    { "icon": "folder_special", "title": "Files on your desktop", "body": "Your Desktop folder now shows on the wallpaper. Drag to arrange, double-click to open, right-click for more. Drop files in from Files." },
-    { "icon": "system_update_alt", "title": "Updates you can watch", "body": "Solace tells you when a new snapshot is out, shows the download live, and says when it's installing during restart." },
-    { "icon": "content_paste", "title": "Clipboard history", "body": "Press Super+V to bring back anything you copied: text or images." },
-    { "icon": "tab", "title": "Alt+Tab", "body": "Hold Alt and tap Tab to flip between your recent windows." },
-    { "icon": "screenshot_region", "title": "Better screenshots", "body": "After a screenshot, a preview lets you mark it up, open it or bin it." },
-    { "icon": "tune", "title": "A fuller control center", "body": "Bluetooth, night light, keep awake, music controls, and notifications grouped by app." },
-    { "icon": "apps", "title": "New apps", "body": "Calculator, System Monitor, Document Viewer, Video Player, Camera, Clocks, Disks and Disk Usage, each with a Solace icon." },
-    { "icon": "animation", "title": "Smoother everything", "body": "Windows spring open, the dock bounces and magnifies, and panels glide. Prefer calm? Settings → Desktop → Reduce motion." }
+    { "icon": "shopping_bag", "title": "Solace Store", "body": "Thousands of apps, one click each. Browse by category, search, see screenshots, and update everything from one place. It's in the dock." },
+    { "icon": "search", "title": "A smarter launcher", "body": "Super+Space now does maths (12*7), converts units (10 km to mi), opens any setting, and finds apps you haven't installed yet." },
+    { "icon": "backup", "title": "Backups", "body": "Pick an external drive in Settings → Backup. Your files are copied once a day while it's plugged in, and you can browse every backup." },
+    { "icon": "smartphone", "title": "Phone link", "body": "Pair your phone with KDE Connect to see its notifications here, send files and links, and ring it when it's lost." },
+    { "icon": "print", "title": "Printers & network drives", "body": "Network printers appear by themselves, scanners just work, and you can connect to shared folders from Settings → Network." },
+    { "icon": "widgets", "title": "More desktop widgets", "body": "Weather, system stats, a calendar and a sticky note. Turn them on in Settings → Desktop." },
+    { "icon": "view_carousel", "title": "Workspaces & screens", "body": "Hover the workspace dots to see what's on each, scroll to switch, and drag your screens into place in Settings → Displays." },
+    { "icon": "sports_esports", "title": "Game mode & a better lock screen", "body": "One tile for full speed and no interruptions. The lock screen now has music controls and power buttons." }
   ]
 }

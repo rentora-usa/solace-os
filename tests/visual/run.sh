@@ -8,7 +8,8 @@ set -euo pipefail
 # Test-only tools (not shipped): a headless host compositor and a screenshot tool.
 dnf -y -q install sway grim dbus-daemon dbus-tools >/dev/null
 # New runtime packages, so a preview against an older image still works.
-dnf -y -q install xdg-utils xkeyboard-config gtk-update-icon-cache nm-connection-editor cliphist wlsunset swappy libnotify >/dev/null || true
+dnf -y -q install xdg-utils xkeyboard-config gtk-update-icon-cache nm-connection-editor cliphist wlsunset swappy libnotify \
+  python3 python3-gobject flatpak-libs rsync zenity cups-client >/dev/null || true
 # Fedora gives sway a file capability, which containers refuse to exec; a plain copy has none.
 cp /usr/bin/sway /usr/local/bin/sway-test
 
@@ -16,6 +17,10 @@ cp /usr/bin/sway /usr/local/bin/sway-test
 # without waiting for a full image build.
 cp -a /repo/system_files/. /
 chmod 0755 /usr/bin/solace /usr/bin/solace-session /usr/bin/solace-terminal /usr/libexec/solace-*
+# The Store reads Flathub's catalog; fetch it as root like the system does.
+python3 -m py_compile /usr/libexec/solace-store && rm -rf /usr/libexec/__pycache__ && echo "store backend: syntax ok"
+bash -n /usr/libexec/solace-backup && echo "backup helper: syntax ok"
+timeout 300 flatpak update --appstream flathub >/dev/null 2>&1 && echo "flathub catalog: fetched" || echo "flathub catalog: unavailable"
 sed -i "s|^Exec=kitty|Exec=solace-terminal|" /usr/share/applications/kitty.desktop
 for f in foot footclient foot-server; do
   [ -f "/usr/share/applications/$f.desktop" ] && echo "NoDisplay=true" >> "/usr/share/applications/$f.desktop"

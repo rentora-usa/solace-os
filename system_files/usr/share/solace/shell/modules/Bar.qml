@@ -57,14 +57,31 @@ PanelWindow {
             }
         }
 
-        // Workspaces on this output: pills that widen when active.
+        // Workspaces on this output: pills that widen when active. Hover to see
+        // which apps are on each, scroll to switch, right-click for the overview.
         Rectangle {
+            id: wsBox
+            readonly property bool peek: wsHover.hovered
             implicitWidth: wsRow.implicitWidth + 12
             implicitHeight: 24
             radius: 12
-            color: Theme.alpha(Theme.text, 0.05)
+            color: peek ? Theme.alpha(Theme.text, 0.08) : Theme.alpha(Theme.text, 0.05)
             border.width: 1
             border.color: Theme.borderSoft
+            Behavior on implicitWidth { NumberAnimation { duration: Theme.motion(220); easing.type: Easing.OutCubic } }
+            Behavior on color { ColorAnimation { duration: Theme.motion(160) } }
+            HoverHandler { id: wsHover }
+            WheelHandler {
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                property real acc: 0
+                onWheel: ev => {
+                    acc += ev.angleDelta.y;
+                    if (Math.abs(acc) < 120) return;
+                    Niri.action(acc > 0 ? "focus-workspace-up" : "focus-workspace-down");
+                    acc = 0;
+                }
+            }
+            TapHandler { acceptedButtons: Qt.RightButton; onTapped: Niri.action("toggle-overview") }
 
             Row {
                 id: wsRow
@@ -73,20 +90,49 @@ PanelWindow {
                 Repeater {
                     model: Niri.workspacesOn(bar.modelData.name)
                     delegate: Rectangle {
+                        id: ws
                         required property var modelData
-                        readonly property bool occupied: Niri.windowsOnWorkspace(modelData.id).length > 0
+                        readonly property var wins: Niri.windowsOnWorkspace(modelData.id)
+                        readonly property bool occupied: wins.length > 0
+                        readonly property bool active: modelData.is_active
+                        readonly property bool showIcons: wsBox.peek && occupied
                         anchors.verticalCenter: parent.verticalCenter
-                        height: 8
-                        width: modelData.is_active ? 26 : 8
-                        radius: 4
-                        color: modelData.is_active ? Theme.accent : occupied ? Theme.dim : Theme.alpha(Theme.dim, 0.35)
+                        height: showIcons ? 18 : 8
+                        width: showIcons ? icons.implicitWidth + 10 : active ? 26 : 8
+                        radius: height / 2
+                        color: showIcons ? (active ? Theme.accentSoft : Theme.alpha(Theme.text, 0.06))
+                             : active ? Theme.accent : occupied ? Theme.dim : Theme.alpha(Theme.dim, 0.35)
+                        border.width: showIcons && active ? 1 : 0
+                        border.color: Theme.alpha(Theme.accent, 0.6)
                         Behavior on width { NumberAnimation { duration: Theme.motion(220); easing.type: Easing.OutCubic } }
+                        Behavior on height { NumberAnimation { duration: Theme.motion(220); easing.type: Easing.OutCubic } }
                         Behavior on color { ColorAnimation { duration: Theme.motion(220) } }
+                        Row {
+                            id: icons
+                            anchors.centerIn: parent
+                            spacing: 2
+                            opacity: ws.showIcons ? 1 : 0
+                            visible: opacity > 0
+                            Behavior on opacity { NumberAnimation { duration: Theme.motion(160) } }
+                            Repeater {
+                                model: ws.wins.slice(0, 4)
+                                IconImage {
+                                    required property var modelData
+                                    implicitSize: 13
+                                    source: {
+                                        const id = modelData.app_id || "";
+                                        const e = DesktopEntries.byId(id) ?? DesktopEntries.heuristicLookup(id);
+                                        return Quickshell.iconPath(e?.icon ?? id, "application-x-executable");
+                                    }
+                                }
+                            }
+                            Label { visible: ws.wins.length > 4; text: "+" + (ws.wins.length - 4); font.pixelSize: 9; dim: true }
+                        }
                         MouseArea {
                             anchors.fill: parent
                             anchors.margins: -5
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: Niri.focusWorkspace(parent.modelData.idx)
+                            onClicked: Niri.focusWorkspace(ws.modelData.idx)
                         }
                     }
                 }

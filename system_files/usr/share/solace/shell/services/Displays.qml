@@ -26,7 +26,9 @@ Singleton {
                         }));
                         const cur = o.current_mode !== null && o.current_mode !== undefined ? modes[o.current_mode] : null;
                         const label = [o.make, o.model].filter(s => s && s !== "Unknown").join(" ") || k;
-                        return { name: k, label: label, modes: modes, current: cur ? cur.id : "", scale: o.logical ? o.logical.scale : 1 };
+                        const lg = o.logical || {};
+                        return { name: k, label: label, modes: modes, current: cur ? cur.id : "", scale: lg.scale ?? 1,
+                                 x: lg.x ?? 0, y: lg.y ?? 0, w: lg.width ?? (cur ? cur.w : 1920), h: lg.height ?? (cur ? cur.h : 1080) };
                     });
                 } catch (e) {
                     root.outputs = [];
@@ -38,6 +40,14 @@ Singleton {
     function set(name, key, value) {
         const all = Object.assign({}, Settings.opts.outputs || {});
         all[name] = Object.assign({}, all[name] || {}, { [key]: value });
+        Settings.opts.outputs = all;
+        refreshSoon.restart();
+    }
+    // Save where every screen sits (logical pixels), shifted so the top-left one is at 0,0.
+    function arrange(rects) {
+        const minX = Math.min(...rects.map(r => r.x)), minY = Math.min(...rects.map(r => r.y));
+        const all = Object.assign({}, Settings.opts.outputs || {});
+        for (const r of rects) all[r.name] = Object.assign({}, all[r.name] || {}, { x: Math.round(r.x - minX), y: Math.round(r.y - minY) });
         Settings.opts.outputs = all;
         refreshSoon.restart();
     }

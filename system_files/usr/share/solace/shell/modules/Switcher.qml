@@ -48,11 +48,12 @@ Scope {
         function cancel(): void { root.open = false; }
     }
 
-    LazyLoader {
-        active: root.open
-
-        PanelWindow {
+    PanelWindow {
             id: win
+            // Kept built while hidden: showing it is quick, so focus arrives
+            // before a fast Alt+Tab lets go of Alt and the release is never missed.
+            visible: root.open
+            onVisibleChanged: if (visible) { card.forceActiveFocus(); }
             screen: Niri.focusedScreen()
             WlrLayershell.namespace: "solace-switcher"
             WlrLayershell.layer: WlrLayer.Overlay
@@ -70,8 +71,8 @@ Scope {
                 height: 196
                 radius: Theme.rLg
                 focus: true
-                property bool shown: false
-                Component.onCompleted: { shown = true; forceActiveFocus(); }
+                readonly property bool shown: root.open
+                Component.onCompleted: forceActiveFocus()
                 opacity: shown ? 1 : 0
                 scale: shown ? 1 : 0.92
                 Behavior on opacity { NumberAnimation { duration: Theme.motion(120) } }
@@ -150,6 +151,5 @@ Scope {
                     }
                 }
             }
-        }
     }
 }

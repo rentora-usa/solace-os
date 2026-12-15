@@ -17,6 +17,8 @@ LazyLoader {
     PanelWindow {
         id: win
         readonly property real openedAt: Date.now()
+        // The Store catalog feeds "apps you could install" results; load it once per session.
+        Component.onCompleted: if (!Store.loadedOnce && !Store.loading) Store.load(false)
         screen: Niri.focusedScreen()
         WlrLayershell.namespace: "solace-launcher"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -98,6 +100,55 @@ LazyLoader {
             } catch (e) { return null; }
         }
 
+        // Settings pages you can jump to by typing what they're about.
+        readonly property var settingPages: [
+            { page: "network", name: "Network", icon: "wifi", keywords: "wifi wi-fi internet ethernet vpn proxy hotspot" },
+            { page: "bluetooth", name: "Bluetooth", icon: "bluetooth", keywords: "headphones pair devices" },
+            { page: "sound", name: "Sound", icon: "volume_up", keywords: "volume audio speakers microphone output input" },
+            { page: "displays", name: "Displays", icon: "desktop_windows", keywords: "monitor screen resolution scale refresh night light brightness arrange" },
+            { page: "input", name: "Keyboard & mouse", icon: "keyboard", keywords: "keyboard layout language mouse touchpad trackpad scroll repeat" },
+            { page: "printers", name: "Printers", icon: "print", keywords: "printer print scanner" },
+            { page: "power", name: "Power", icon: "battery_charging_full", keywords: "battery sleep suspend lock screen off power mode" },
+            { page: "appearance", name: "Appearance", icon: "palette", keywords: "theme accent color colour wallpaper dark light mode phase" },
+            { page: "desktop", name: "Desktop", icon: "tune", keywords: "dock gaps animations reduce motion desktop icons widgets clipboard shortcuts workspaces" },
+            { page: "apps", name: "Default apps", icon: "apps", keywords: "browser default open with mail" },
+            { page: "backup", name: "Backup", icon: "backup", keywords: "backup restore copy files external drive" },
+            { page: "phone", name: "Phone", icon: "smartphone", keywords: "phone android kde connect gsconnect sms" },
+            { page: "datetime", name: "Date & time", icon: "schedule", keywords: "time zone clock date 24-hour hostname" },
+            { page: "system", name: "Updates & snapshots", icon: "deployed_code_history", keywords: "update upgrade snapshot rollback version" },
+            { page: "about", name: "About", icon: "info", keywords: "about system version hardware memory disk" }
+        ]
+
+        // Unit conversion: "10 km to mi", "72 f in c", "3.5 gb to mb"
+        readonly property var units: ({
+            mm: ["len", 0.001], cm: ["len", 0.01], m: ["len", 1], km: ["len", 1000],
+            in: ["len", 0.0254], inch: ["len", 0.0254], inches: ["len", 0.0254], ft: ["len", 0.3048], feet: ["len", 0.3048], foot: ["len", 0.3048],
+            yd: ["len", 0.9144], mi: ["len", 1609.344], mile: ["len", 1609.344], miles: ["len", 1609.344],
+            mg: ["mass", 0.001], g: ["mass", 1], kg: ["mass", 1000], oz: ["mass", 28.349523125], lb: ["mass", 453.59237], lbs: ["mass", 453.59237], st: ["mass", 6350.29318],
+            ml: ["vol", 0.001], l: ["vol", 1], floz: ["vol", 0.0295735], cup: ["vol", 0.236588], cups: ["vol", 0.236588], gal: ["vol", 3.78541],
+            b: ["data", 1], kb: ["data", 1e3], mb: ["data", 1e6], gb: ["data", 1e9], tb: ["data", 1e12], kib: ["data", 1024], mib: ["data", 1048576], gib: ["data", 1073741824],
+            s: ["time", 1], sec: ["time", 1], min: ["time", 60], h: ["time", 3600], hr: ["time", 3600], hours: ["time", 3600], day: ["time", 86400], days: ["time", 86400], week: ["time", 604800], weeks: ["time", 604800],
+            kmh: ["speed", 1 / 3.6], mph: ["speed", 0.44704], ms: ["speed", 1], knots: ["speed", 0.514444],
+            c: ["temp", 0], f: ["temp", 0], k: ["temp", 0]
+        })
+        function convert(raw) {
+            const m = raw.toLowerCase().replace(/°/g, "").replace(/km\/h/g, "kmh").replace(/m\/s/g, "ms")
+                .match(/^(-?\d*\.?\d+)\s*([a-z]+)\s+(?:to|in|as|=)\s+([a-z]+)$/);
+            if (!m) return null;
+            const v = parseFloat(m[1]), a = units[m[2]], b = units[m[3]];
+            if (!a || !b || a[0] !== b[0]) return null;
+            let r;
+            if (a[0] === "temp") {
+                const toC = { c: x => x, f: x => (x - 32) * 5 / 9, k: x => x - 273.15 }[m[2]];
+                const fromC = { c: x => x, f: x => x * 9 / 5 + 32, k: x => x + 273.15 }[m[3]];
+                r = fromC(toC(v));
+            } else {
+                r = v * a[1] / b[1];
+            }
+            const s = String(Math.round(r * 1e6) / 1e6);
+            return { text: s + " " + m[3], value: s, from: m[1] + " " + m[2] };
+        }
+
         readonly property var results: {
             const raw = query.trim();
             const q = raw.toLowerCase();
@@ -117,6 +168,16 @@ LazyLoader {
                 if (cmd) out.push({ kind: "Run", name: cmd, sub: "Run in terminal", icon: "terminal", run: () => Quickshell.execDetached(["solace-terminal", "--hold", "sh", "-c", cmd]) });
                 return out;
             }
+            // bare arithmetic ("12*7", "(4+5)/3") works without the "="
+            if (/^[\d\s.,+\-*/%^()]+$/.test(raw) && /\d/.test(raw) && /[+\-*/%^]/.test(raw.replace(/^-/, ""))) {
+                const v = calc(raw);
+                if (v !== null) {
+                    const s = String(Math.round(v * 1e10) / 1e10);
+                    out.push({ kind: "Result", name: s, sub: raw + " · Enter to copy", icon: "calculate", run: () => Quickshell.execDetached(["wl-copy", s]) });
+                }
+            }
+            const conv = convert(raw);
+            if (conv) out.push({ kind: "Result", name: conv.text, sub: conv.from + " · Enter to copy", icon: "straighten", run: () => Quickshell.execDetached(["wl-copy", conv.value]) });
 
             const appHits = apps.map(a => ({ a, s: Math.max(score(a.name, q), score(a.genericName, q) * 0.7, score((a.keywords || []).join(" "), q) * 0.5) }))
                 .filter(x => x.s > 0).sort((x, y) => y.s - x.s).slice(0, 7);
@@ -128,8 +189,21 @@ LazyLoader {
             for (const { c } of cmdHits)
                 out.push({ kind: "Commands", name: c.name, sub: "", icon: c.icon, run: c.run });
 
+            const setHits = settingPages.map(p => ({ p, s: Math.max(score(p.name, q), score(p.keywords, q) * 0.6) }))
+                .filter(x => x.s > 0).sort((x, y) => y.s - x.s).slice(0, 3);
+            for (const { p } of setHits)
+                out.push({ kind: "Settings", name: p.name, sub: "Open in Settings", icon: p.icon, run: () => { Ui.closeAll(); Ui.settingsPage = p.page; Ui.settingsOpen = true; } });
+
             for (const f of fileHits)
                 out.push({ kind: "Files", name: f.split("/").pop() || f, sub: f.replace(Quickshell.env("HOME"), "~"), icon: f.endsWith("/") ? "folder" : "draft", run: () => Quickshell.execDetached(["gio", "open", f]) });
+
+            // Apps you could install, then a way into the Store
+            if (q.length >= 2 && !raw.startsWith("=")) {
+                const have = new Set(appHits.map(x => x.a.name.toLowerCase()));
+                for (const a of Store.search(raw).filter(a => !Store.isInstalled(a.id) && !have.has(a.name.toLowerCase())).slice(0, 3))
+                    out.push({ kind: "Store", name: a.name, sub: a.summary, iconPath: a.icon.startsWith("/") ? "file://" + a.icon : a.icon, run: () => { Ui.closeAll(); Ui.storeApp = a.id; Ui.storeOpen = true; } });
+                out.push({ kind: "Store", name: "Search the Store for “" + raw + "”", sub: "", icon: "shopping_bag", run: () => { Ui.closeAll(); Ui.storeApp = ""; Ui.storeQuery = raw; Ui.storeOpen = true; } });
+            }
 
             return out;
         }
@@ -218,7 +292,11 @@ LazyLoader {
                             font.pixelSize: 16
                             clip: true
                             onTextChanged: win.query = text
-                            Component.onCompleted: forceActiveFocus()
+                            Component.onCompleted: { if (Ui.launcherQuery) { text = Ui.launcherQuery; Ui.launcherQuery = ""; } forceActiveFocus(); }
+                            Connections {
+                                target: Ui
+                                function onLauncherQueryChanged() { if (Ui.launcherQuery) { input.text = Ui.launcherQuery; Ui.launcherQuery = ""; } }
+                            }
 
                             Label {
                                 visible: input.text.length === 0

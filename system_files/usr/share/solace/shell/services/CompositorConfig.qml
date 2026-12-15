@@ -60,6 +60,7 @@ Singleton {
         flag(L, "    ", "focus-follows-mouse max-scroll-amount=\"0%\"", o.focusFollowsMouse);
         L.push("}");
         if (o.reduceMotion) L.push("animations {\n    off\n}");
+        if (o.hotCorner === false) L.push("gestures {\n    hot-corners {\n        off\n    }\n}");
         L.push("layout {");
         L.push("    gaps " + Math.round(num(o.gaps, 0, 48, 14)));
         L.push("}");
@@ -70,6 +71,7 @@ Singleton {
             L.push("output " + q(name) + " {");
             if (cfg.mode && /^\d+x\d+(@[\d.]+)?$/.test(cfg.mode)) L.push("    mode " + q(cfg.mode));
             if (cfg.scale) L.push("    scale " + num(cfg.scale, 0.5, 4, 1));
+            if (typeof cfg.x === "number" && typeof cfg.y === "number") L.push("    position x=" + Math.round(cfg.x) + " y=" + Math.round(cfg.y));
             L.push("}");
         }
         return L.join("\n") + "\n";
