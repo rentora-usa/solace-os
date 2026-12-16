@@ -56,9 +56,31 @@ Singleton {
         onExited: (code, status) => {
             root.busy = false;
             root.lastAction = what;
-            root.lastError = code === 0 ? "" : (what === "update" ? "Update failed. Details: journalctl -u solace-stage" : what === "rollback" ? "Rollback failed. Details: journalctl -u solace-rollback" : "Couldn't change auto-staging");
+            root.lastError = code === 0 ? "" : (what === "update" ? "Update failed." : what === "rollback" ? "Rollback failed. Try again, or pick the older snapshot at startup." : "Couldn't change auto-staging");
+            root.lastDetail = "";
+            if (code !== 0 && what === "update") reasonProc.running = true;
             root.refresh();
             root.finished(what, code === 0);
+        }
+    }
+    // solace-stage writes the reason for a failed update as its last line
+    property string lastDetail: ""
+    Process {
+        id: reasonProc
+        command: ["cat", "/run/solace/stage.jsonl"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const lines = text.trim().split("\n").reverse();
+                for (const l of lines) {
+                    try {
+                        const ev = JSON.parse(l);
+                        if (ev.type !== "SolaceDone") continue;
+                        if (ev.message) root.lastError = "Update failed: " + ev.message;
+                        root.lastDetail = ev.detail || "";
+                        break;
+                    } catch (e) {}
+                }
+            }
         }
     }
     function run(what, cmd) {

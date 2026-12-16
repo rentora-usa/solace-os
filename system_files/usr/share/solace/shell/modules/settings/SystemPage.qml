@@ -106,6 +106,16 @@ ColumnLayout {
             : Updates.checked > 0 ? "Last checked " + Qt.formatDateTime(new Date(Updates.checked * 1000), "MMM d, h:mm ap") + ". Solace checks every few hours."
             : ""
     }
+    // the raw error under the plain-words reason, small and selectable for bug reports
+    TextEdit {
+        Layout.fillWidth: true
+        visible: !Snapshots.busy && !!Snapshots.lastError && Snapshots.lastDetail.length > 0
+        readOnly: true; selectByMouse: true
+        wrapMode: Text.WrapAnywhere
+        font.family: Theme.fontMono; font.pixelSize: 11
+        color: Theme.dim
+        text: Snapshots.lastDetail
+    }
 
     SettingRow {
         title: "Auto-stage updates overnight"

@@ -17,13 +17,29 @@ if [ $rc -ne 0 ] && grep -qiE "unexpected argument|unrecognized|progress-fd" "$e
   bootc upgrade --quiet
   rc=$?
 fi
-rm -f "$err"
 sleep 0.3   # let the progress pipe drain
 
 if [ $rc -eq 0 ]; then
+  rm -f "$err"
   echo '{"type":"SolaceDone","ok":true}' >> "$P"
   /usr/libexec/solace-update-check --local || true
 else
-  echo "{\"type\":\"SolaceDone\",\"ok\":false,\"code\":$rc}" >> "$P"
+  # Say why in plain words; the raw bootc error goes along for the details.
+  raw=$(grep -v '^\s*$' "$err" | tail -n 3 | tr '\n' ' ')
+  rm -f "$err"
+  avail=$(df --output=avail -BM /sysroot 2>/dev/null | tail -1 | tr -dc '0-9')
+  if grep -qiE "no space|ENOSPC|disk quota" <<<"$raw" || { [ -n "$avail" ] && [ "$avail" -lt 4096 ]; }; then
+    msg="Not enough free disk space. An update needs about 4 GB free; ${avail:-?} MB is free."
+  elif grep -qiE "dns|resolve|connect|network|timed out|timeout|tls|certificate|unreachable|EOF" <<<"$raw"; then
+    msg="Couldn't reach the update server. Check your internet connection and try again."
+  elif grep -qiE "unauthorized|denied|not found|manifest unknown|404|403" <<<"$raw"; then
+    msg="The update server refused the download. Try again in a few minutes."
+  elif grep -qiE "already in progress|lock" <<<"$raw"; then
+    msg="Another update is already running. Wait for it to finish."
+  else
+    msg="The update stopped with an error."
+  fi
+  esc() { sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/\t/ /g' | tr -d '\000-\037'; }
+  printf '{"type":"SolaceDone","ok":false,"code":%d,"message":"%s","detail":"%s"}\n' "$rc" "$(printf %s "$msg" | esc)" "$(printf %s "$raw" | esc | cut -c1-400)" >> "$P"
 fi
 exit $rc
